@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
+import ProgressTable from "./ProgressTable";
 
-interface PowItemOpt { item_no: string; description: string }
 interface ScheduleRow { start_date: string; duration_months: number }
 
 export default function ScheduleAndProgress({
@@ -13,7 +13,6 @@ export default function ScheduleAndProgress({
   projectId: string;
   refresh: () => void;
 }) {
-  const [items, setItems] = useState<PowItemOpt[]>([]);
   const [schedule, setSchedule] = useState<ScheduleRow | null>(null);
 
   const [startDate, setStartDate] = useState("");
@@ -21,21 +20,7 @@ export default function ScheduleAndProgress({
   const [scheduleMsg, setScheduleMsg] = useState<string | null>(null);
   const [scheduleBusy, setScheduleBusy] = useState(false);
 
-  const [itemNo, setItemNo] = useState("");
-  const [period, setPeriod] = useState("");
-  const [actualPct, setActualPct] = useState("");
-  const [actualCost, setActualCost] = useState("");
-  const [progressMsg, setProgressMsg] = useState<string | null>(null);
-  const [progressBusy, setProgressBusy] = useState(false);
-
   useEffect(() => {
-    supabase
-      .rpc("pm_pow_items", { p_project_id: projectId })
-      .then(({ data }) => {
-        const opts = (data ?? []) as PowItemOpt[];
-        setItems(opts);
-        setItemNo((prev) => prev || opts[0]?.item_no || "");
-      });
     supabase
       .rpc("pm_schedule", { p_project_id: projectId })
       .then(({ data }) => {
@@ -69,30 +54,8 @@ export default function ScheduleAndProgress({
     }
   }
 
-  async function saveProgress() {
-    if (!itemNo || !period) return;
-    setProgressBusy(true);
-    setProgressMsg(null);
-    const { error } = await supabase.rpc("upsert_pm_progress", {
-      p_project_id: projectId,
-      p_item_no: itemNo,
-      p_period: `${period}-01`,
-      p_actual_pct: actualPct ? Number(actualPct) : null,
-      p_actual_cost: actualCost ? Number(actualCost) : null,
-    });
-    setProgressBusy(false);
-    if (error) {
-      setProgressMsg(`Error: ${error.message}`);
-    } else {
-      setProgressMsg("Saved.");
-      setActualPct("");
-      setActualCost("");
-      refresh();
-    }
-  }
-
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 18 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 16, marginBottom: 18 }}>
       <div style={styles.card}>
         <div style={styles.cardTitle}>Schedule baseline</div>
         <p style={styles.p}>
@@ -123,62 +86,7 @@ export default function ScheduleAndProgress({
         {scheduleMsg && <div style={styles.msg}>{scheduleMsg}</div>}
       </div>
 
-      <div style={styles.card}>
-        <div style={styles.cardTitle}>Record actual progress</div>
-        <p style={styles.p}>
-          Enter this item&apos;s cumulative % complete (and cost to date, optional)
-          as of a reporting month. Re-enter the same item/period to update it.
-        </p>
-        {items.length === 0 ? (
-          <div style={styles.msg}>Import the POW/BOQ workbook first — items come from there.</div>
-        ) : (
-          <>
-            <div style={styles.row}>
-              <label style={styles.label}>
-                Item
-                <select value={itemNo} onChange={(e) => setItemNo(e.target.value)} style={styles.input}>
-                  {items.map((i) => (
-                    <option key={i.item_no} value={i.item_no}>
-                      {i.item_no} — {i.description.slice(0, 30)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label style={styles.label}>
-                Period (month)
-                <input type="month" value={period} onChange={(e) => setPeriod(e.target.value)} style={styles.input} />
-              </label>
-            </div>
-            <div style={styles.row}>
-              <label style={styles.label}>
-                Actual % complete (cumulative)
-                <input
-                  type="number"
-                  min={0}
-                  max={100}
-                  value={actualPct}
-                  onChange={(e) => setActualPct(e.target.value)}
-                  style={styles.input}
-                />
-              </label>
-              <label style={styles.label}>
-                Actual cost to date (₱, optional)
-                <input
-                  type="number"
-                  min={0}
-                  value={actualCost}
-                  onChange={(e) => setActualCost(e.target.value)}
-                  style={styles.input}
-                />
-              </label>
-            </div>
-            <button onClick={saveProgress} disabled={progressBusy || !period} style={styles.button}>
-              Save entry
-            </button>
-            {progressMsg && <div style={styles.msg}>{progressMsg}</div>}
-          </>
-        )}
-      </div>
+      <ProgressTable projectId={projectId} refresh={refresh} />
     </div>
   );
 }
@@ -189,6 +97,7 @@ const styles: Record<string, React.CSSProperties> = {
     border: "1px solid var(--border)",
     borderRadius: 12,
     padding: "16px 18px",
+    maxWidth: 520,
   },
   cardTitle: { fontSize: 13, fontWeight: 700, marginBottom: 8 },
   p: { fontSize: 12, color: "var(--text-secondary)", margin: "0 0 12px", lineHeight: 1.5 },
