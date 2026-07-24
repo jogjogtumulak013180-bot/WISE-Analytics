@@ -77,8 +77,23 @@ export default function ProgressTable({ projectId, refresh }: { projectId: strin
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [period, items, progress]);
 
+  // Actual cost to date defaults to % complete x this item's contract amount
+  // (its cost weight) — a reasonable auto-estimate the user can still
+  // overwrite by typing directly into the cost cell.
+  function autoCostFor(itemNo: string, pctStr: string): string {
+    const item = items.find((i) => i.item_no === itemNo);
+    const pctNum = Number(pctStr);
+    if (!item || item.amount == null || pctStr.trim() === "" || Number.isNaN(pctNum)) return "";
+    return ((pctNum / 100) * item.amount).toFixed(2);
+  }
+
   function setCell(itemNo: string, field: "pct" | "cost", val: string) {
-    setValues((prev) => ({ ...prev, [itemNo]: { ...prev[itemNo], [field]: val } }));
+    setValues((prev) => {
+      if (field === "pct") {
+        return { ...prev, [itemNo]: { pct: val, cost: autoCostFor(itemNo, val) } };
+      }
+      return { ...prev, [itemNo]: { ...prev[itemNo], [field]: val } };
+    });
   }
 
   function prefillFromLastKnown() {
@@ -87,7 +102,8 @@ export default function ProgressTable({ projectId, refresh }: { projectId: strin
       for (const it of items) {
         const last = lastKnown[it.item_no];
         if (last?.pct != null) {
-          next[it.item_no] = { ...next[it.item_no], pct: String(last.pct) };
+          const pctStr = String(last.pct);
+          next[it.item_no] = { pct: pctStr, cost: autoCostFor(it.item_no, pctStr) };
         }
       }
       return next;
@@ -141,9 +157,10 @@ export default function ProgressTable({ projectId, refresh }: { projectId: strin
         <div>
           <div style={styles.cardTitle}>Record actual progress</div>
           <p style={styles.p}>
-            Enter each item&apos;s cumulative % complete (and cost to date,
-            optional) as of the selected reporting month, then save. Re-saving
-            the same item/period updates it.
+            Enter each item&apos;s cumulative % complete as of the selected
+            reporting month — cost to date fills in automatically (% × item
+            amount) but you can overwrite it if the actual cost differs, then
+            save. Re-saving the same item/period updates it.
           </p>
         </div>
         <div style={styles.headActions}>
@@ -166,7 +183,7 @@ export default function ProgressTable({ projectId, refresh }: { projectId: strin
               <th style={{ ...styles.th, textAlign: "right" }}>Weight</th>
               <th style={{ ...styles.th, textAlign: "right" }}>Last recorded</th>
               <th style={{ ...styles.th, textAlign: "right" }}>Actual % complete</th>
-              <th style={{ ...styles.th, textAlign: "right" }}>Actual cost to date (₱)</th>
+              <th style={{ ...styles.th, textAlign: "right" }}>Actual cost to date (₱, auto)</th>
             </tr>
           </thead>
           <tbody>
