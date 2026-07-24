@@ -27,6 +27,8 @@ export interface WaProject {
   target_end_date: string | null;
   description: string | null;
   notes: string | null;
+  pillar: string | null;
+  sub_pillar: string | null;
   created_at: string;
   updated_at: string;
 }

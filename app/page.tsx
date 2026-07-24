@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   supabase,
   CATEGORIES,
@@ -376,9 +377,15 @@ function ProjectCard({
   onEdit: () => void;
   onDelete: () => void;
 }) {
+  const router = useRouter();
   const meta = CATEGORY_META[project.category];
+  const clickable = project.pillar === "construction";
+
   return (
-    <div style={styles.card}>
+    <div
+      style={{ ...styles.card, cursor: clickable ? "pointer" : "default" }}
+      onClick={clickable ? () => router.push(`/construction/project/${project.id}`) : undefined}
+    >
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
         <div>
           <div style={{ fontSize: 11, color: meta.accent, fontWeight: 600, marginBottom: 4 }}>
@@ -428,12 +435,25 @@ function ProjectCard({
       </div>
 
       <div style={styles.cardActions}>
-        <button style={styles.linkBtn} onClick={onEdit}>
+        <button
+          style={styles.linkBtn}
+          onClick={(e) => {
+            e.stopPropagation();
+            onEdit();
+          }}
+        >
           Edit
         </button>
-        <button style={{ ...styles.linkBtn, color: "var(--danger)" }} onClick={onDelete}>
+        <button
+          style={{ ...styles.linkBtn, color: "var(--danger)" }}
+          onClick={(e) => {
+            e.stopPropagation();
+            onDelete();
+          }}
+        >
           Delete
         </button>
+        {clickable && <span style={styles.openHint}>Open dashboard →</span>}
       </div>
     </div>
   );
@@ -565,6 +585,12 @@ const styles: Record<string, React.CSSProperties> = {
     fontWeight: 600,
     cursor: "pointer",
     padding: 0,
+  },
+  openHint: {
+    marginLeft: "auto",
+    fontSize: 11,
+    fontWeight: 600,
+    color: "var(--text-muted)",
   },
   modalOverlay: {
     position: "fixed",

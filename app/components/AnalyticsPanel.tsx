@@ -5,9 +5,9 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { supabase } from "../lib/supabase";
 
-interface Kpi { label: string; value: string; hint?: string }
-interface Series { name: string; points: { x: string; y: number }[] }
-interface Payload {
+export interface Kpi { label: string; value: string; hint?: string }
+export interface Series { name: string; points: { x: string; y: number }[] }
+export interface Payload {
   kpis: Kpi[];
   chart?: { title: string; kind: "line" | "bar"; series: Series[] };
   table?: { title: string; columns: string[]; rows: (string | number)[][] };
@@ -109,6 +109,17 @@ export default function AnalyticsPanel({
 
       {projectId && renderExtra && renderExtra({ projectId, refresh })}
 
+      <DashboardSections payload={payload} loading={loading} />
+    </div>
+  );
+}
+
+/** Renders the kpis/chart/table of a dashboard Payload — shared between the
+ *  generic AnalyticsPanel (with project picker) and single-project workspaces
+ *  like ConstructionProjectWorkspace (fixed project, tabbed dashboards). */
+export function DashboardSections({ payload, loading }: { payload: Payload | null; loading?: boolean }) {
+  return (
+    <>
       {loading && <div style={styles.note}>Computing…</div>}
 
       {!loading && payload?.error && <div style={styles.note}>Error: {payload.error}</div>}
@@ -179,7 +190,7 @@ export default function AnalyticsPanel({
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }
 

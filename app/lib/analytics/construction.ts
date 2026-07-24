@@ -74,25 +74,65 @@ const NO_POW_NOTE =
 export async function computeConstruction(itemSlug: string, projectId: string): Promise<DashboardPayload> {
   switch (itemSlug) {
     case "schedule-gantt-scurve": {
-      const [scurve, schedule, pow] = await Promise.all([
+      const [scurve, schedule, pow, kpisRows] = await Promise.all([
         rpc<ScurvePoint>("pm_scurve", projectId),
         rpc<ProjectSchedule>("pm_schedule", projectId),
         rpc<PowItem>("pm_pow_items", projectId),
+        rpc<ProjectKpis>("pm_project_kpis", projectId),
       ]);
       if (schedule.length === 0) return { kpis: [], note: NO_SCHEDULE_NOTE };
       if (pow.length === 0) return { kpis: [], note: NO_POW_NOTE };
       const latest = scurve[scurve.length - 1];
       const latestActual = [...scurve].reverse().find((p) => p.actual_cum_pct && p.actual_cum_pct > 0);
+      const k = kpisRows[0];
+      const actualPctToDate = latestActual?.actual_cum_pct ?? 0;
+
+      // Progress billing: % accomplishment x contract amount (revised if a VO
+      // has changed it, otherwise original) — per user's explicit choice.
+      const contractAmount = k?.revised_contract_amount ?? k?.original_contract_amount ?? null;
+      const billingAmount = contractAmount != null ? (actualPctToDate / 100) * contractAmount : null;
+
+      // Days delayed/advance: time-shift on the planned S-curve. Find the date
+      // the PLANNED curve reaches the current ACTUAL %, then compare to today.
+      // Planned curve: pct(t) = 100 * (1 - cos(pi * t / D)) / 2, t in months
+      // from start_date, D = duration_months. Inverse: t = D/pi * acos(1 - 2*pct/100).
+      let daysDelayed: number | null = null;
+      if (actualPctToDate > 0 && actualPctToDate < 100 && schedule[0]) {
+        const D = schedule[0].duration_months;
+        const start = new Date(schedule[0].start_date + "T00:00:00");
+        const tMonths = (D / Math.PI) * Math.acos(1 - (2 * actualPctToDate) / 100);
+        const plannedDateForActual = new Date(start);
+        plannedDateForActual.setDate(plannedDateForActual.getDate() + Math.round(tMonths * 30.4375));
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        plannedDateForActual.setHours(0, 0, 0, 0);
+        daysDelayed = Math.round((today.getTime() - plannedDateForActual.getTime()) / 86400000);
+      } else if (actualPctToDate >= 100) {
+        daysDelayed = 0;
+      }
+      const daysDelayedLabel =
+        daysDelayed === null
+          ? "—"
+          : daysDelayed === 0
+          ? "On schedule"
+          : daysDelayed > 0
+          ? `${fmt(daysDelayed)} days delayed`
+          : `${fmt(Math.abs(daysDelayed))} days advance`;
+
       return {
         kpis: [
-          { label: "Planned % (to date)", value: pct(latest?.planned_cum_pct) },
-          { label: "Actual % (to date)", value: pct(latestActual?.actual_cum_pct ?? 0) },
+          { label: "Actual % Accomplishment", value: pct(actualPctToDate), hint: `planned ${pct(latest?.planned_cum_pct)}` },
           {
-            label: "Variance",
+            label: "Slippage",
             value: latestActual ? pct((latestActual.actual_cum_pct ?? 0) - (latestActual.planned_cum_pct ?? 0)) : "—",
-            hint: "actual minus planned",
+            hint: "actual minus planned, %",
           },
-          { label: "Duration", value: `${schedule[0].duration_months} months`, hint: `from ${schedule[0].start_date}` },
+          {
+            label: "Days Delayed / Advance",
+            value: daysDelayedLabel,
+            hint: "planned date for current actual % vs. today",
+          },
+          { label: "Actual Billing Amount", value: peso(billingAmount), hint: "% accomplishment × contract amount" },
         ],
         chart: {
           title: "S-Curve — Planned vs. Actual Cumulative Progress (%)",
