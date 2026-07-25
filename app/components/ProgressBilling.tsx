@@ -296,7 +296,7 @@ export default function ProgressBilling({ projectId }: { projectId: string }) {
                 <span>LESS PREVIOUS COLLECTION</span>
                 <span>{peso(totals.prevAmt)}</span>
               </div>
-              <div style={{ ...styles.summaryLine, fontWeight: 800, borderTop: "1px solid #333", paddingTop: 4 }}>
+              <div style={{ ...styles.summaryLine, fontWeight: 800, color: "var(--teal-400)", borderTop: "1px solid var(--border)", paddingTop: 6, marginTop: 4 }}>
                 <span>AMOUNT DUE THIS {selected.payment_label.toUpperCase()}</span>
                 <span>{peso(totals.thisAmt)}</span>
               </div>
@@ -327,7 +327,18 @@ export default function ProgressBilling({ projectId }: { projectId: string }) {
         @media print {
           body * { visibility: hidden; }
           #sowa-sheet, #sowa-sheet * { visibility: visible; }
-          #sowa-sheet { position: absolute; left: 0; top: 0; width: 100%; }
+          #sowa-sheet {
+            position: absolute; left: 0; top: 0; width: 100%;
+            background: #fff !important;
+            color: #111 !important;
+            border: none !important;
+          }
+          #sowa-sheet * {
+            color: #111 !important;
+            background: transparent !important;
+            border-color: #333 !important;
+            text-decoration-color: #111 !important;
+          }
           .no-print { display: none !important; }
         }
       `}</style>
@@ -360,23 +371,42 @@ const styles: Record<string, React.CSSProperties> = {
   },
   msg: { marginTop: 10, fontSize: 12, color: "var(--text-secondary)" },
 
-  // SOWA sheet — deliberately plain black-on-white, matches a printable form
-  sowa: { background: "#fff", color: "#111", borderRadius: 8, padding: "28px 32px", fontFamily: "'Times New Roman', Times, serif" },
-  sowaTitle: { textAlign: "center", fontWeight: 700, fontSize: 15, textDecoration: "underline", lineHeight: 1.5 },
-  sowaSub: { textAlign: "center", fontWeight: 700, fontSize: 13, textDecoration: "underline" },
-  sowaMeta: { marginTop: 14, marginBottom: 14, fontSize: 13 },
-  underline: { textDecoration: "underline" },
-  table: { width: "100%", borderCollapse: "collapse", fontSize: 11.5, marginBottom: 4 },
-  th: { border: "1px solid #333", padding: "4px 6px", fontWeight: 700, textAlign: "center" },
+  // SOWA sheet — same wording/layout as the standard form, but styled to
+  // match the rest of the app (dark navy card, teal accents, app's default
+  // typeface). The print stylesheet below switches this to a plain
+  // black-on-white layout only when actually printing/exporting.
+  sowa: {
+    background: "var(--navy-900)",
+    color: "var(--text-primary)",
+    border: "1px solid var(--border)",
+    borderRadius: 12,
+    padding: "24px 28px",
+  },
+  sowaTitle: { textAlign: "center", fontWeight: 800, fontSize: 17, letterSpacing: 0.3, lineHeight: 1.5, color: "var(--text-primary)" },
+  sowaSub: { textAlign: "center", fontWeight: 700, fontSize: 13, color: "var(--text-secondary)", letterSpacing: 0.5 },
+  sowaMeta: { marginTop: 16, marginBottom: 16, fontSize: 13, color: "var(--text-secondary)" },
+  underline: { textDecoration: "underline", textDecorationColor: "var(--teal-500)", color: "var(--teal-400)", fontWeight: 700 },
+  table: { width: "100%", borderCollapse: "collapse", fontSize: 12, marginBottom: 4 },
+  th: {
+    border: "1px solid var(--border)",
+    padding: "6px 8px",
+    fontWeight: 700,
+    textAlign: "center",
+    color: "var(--text-muted)",
+    fontSize: 10.5,
+    letterSpacing: 0.4,
+    textTransform: "uppercase",
+    background: "var(--navy-950)",
+  },
   thLeft: { textAlign: "left" },
-  td: { border: "1px solid #333", padding: "3px 6px", textAlign: "right", fontSize: 11.5 },
-  tdLeft: { textAlign: "left" },
-  totalRow: { fontWeight: 700 },
-  certifyRow: { display: "flex", justifyContent: "space-between", gap: 24, marginTop: 18, alignItems: "flex-start", flexWrap: "wrap" },
-  certifyText: { fontSize: 12, maxWidth: 320, lineHeight: 1.6 },
-  summaryBlock: { fontSize: 12, minWidth: 320 },
-  summaryLine: { display: "flex", justifyContent: "space-between", gap: 12, padding: "2px 0" },
+  td: { border: "1px solid var(--border)", padding: "5px 8px", textAlign: "right", fontSize: 12, color: "var(--text-primary)" },
+  tdLeft: { textAlign: "left", color: "var(--text-primary)" },
+  totalRow: { fontWeight: 700, color: "var(--teal-400)", background: "var(--navy-950)" },
+  certifyRow: { display: "flex", justifyContent: "space-between", gap: 24, marginTop: 20, alignItems: "flex-start", flexWrap: "wrap" },
+  certifyText: { fontSize: 12.5, maxWidth: 320, lineHeight: 1.6, color: "var(--text-secondary)" },
+  summaryBlock: { fontSize: 13, minWidth: 320, color: "var(--text-primary)" },
+  summaryLine: { display: "flex", justifyContent: "space-between", gap: 12, padding: "3px 0" },
   signBlock: { display: "flex", justifyContent: "space-around", gap: 24, marginTop: 40, textAlign: "center" },
-  signCol: { fontSize: 12, minWidth: 200 },
-  signLine: { borderTop: "1px solid #333", marginBottom: 4, marginTop: 40 },
+  signCol: { fontSize: 12.5, minWidth: 200, color: "var(--text-secondary)" },
+  signLine: { borderTop: "1px solid var(--border)", marginBottom: 4, marginTop: 40 },
 };
