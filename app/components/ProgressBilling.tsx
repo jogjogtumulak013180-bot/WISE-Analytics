@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { supabase } from "../lib/supabase";
 
 interface Billing {
@@ -16,6 +16,7 @@ interface ItemAsOf {
   qty: number | null; unit_cost: number | null; amount: number; as_of_pct: number;
 }
 interface ProjectMeta { name: string; location: string | null }
+interface MainItem { main_no: number; description: string; seq: number }
 
 const peso = (n: number) => `₱ ${n.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const fmtQty = (n: number | null) => (n == null ? "-" : n.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
@@ -29,7 +30,18 @@ export default function ProgressBilling({ projectId }: { projectId: string }) {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [currentItems, setCurrentItems] = useState<ItemAsOf[]>([]);
   const [previousItems, setPreviousItems] = useState<ItemAsOf[]>([]);
+  const [mainItems, setMainItems] = useState<MainItem[]>([]);
+  const [expanded, setExpanded] = useState<Set<number>>(new Set());
   const [loading, setLoading] = useState(true);
+
+  function toggleMain(mainNo: number) {
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(mainNo)) next.delete(mainNo);
+      else next.add(mainNo);
+      return next;
+    });
+  }
 
   const [showNewForm, setShowNewForm] = useState(false);
   const [cutoffDate, setCutoffDate] = useState("");
@@ -51,6 +63,10 @@ export default function ProgressBilling({ projectId }: { projectId: string }) {
     supabase.rpc("pm_project_kpis", { p_project_id: projectId }).then(({ data }) => {
       const row = (data ?? [])[0];
       if (row) setContractAmount(Number(row.original_contract_amount));
+    });
+    supabase.rpc("pm_pow_main_items", { p_project_id: projectId }).then(({ data }) => {
+      const rows = ((data ?? []) as MainItem[]).slice().sort((a, b) => a.seq - b.seq);
+      setMainItems(rows);
     });
     loadBillings().then((rows) => {
       setSelectedId((prev) => prev ?? rows[0]?.id ?? null);
@@ -116,6 +132,31 @@ export default function ProgressBilling({ projectId }: { projectId: string }) {
     }),
     [rows]
   );
+
+  const grouped = useMemo(() => {
+    const byMain: Record<number, typeof rows> = {};
+    for (const r of rows) {
+      const mainNo = parseInt(r.item_no.split(".")[0], 10);
+      if (!byMain[mainNo]) byMain[mainNo] = [];
+      byMain[mainNo].push(r);
+    }
+    return mainItems.map((m) => {
+      const details = (byMain[m.main_no] ?? []).slice().sort((a, b) => a.seq - b.seq);
+      const agg = details.reduce(
+        (acc, r) => ({
+          weightPct: acc.weightPct + r.weightPct,
+          prevWt: acc.prevWt + r.prevWt,
+          thisWt: acc.thisWt + r.thisWt,
+          totalWt: acc.totalWt + r.totalWt,
+          prevAmt: acc.prevAmt + r.prevAmt,
+          thisAmt: acc.thisAmt + r.thisAmt,
+          totalAmt: acc.totalAmt + r.totalAmt,
+        }),
+        { weightPct: 0, prevWt: 0, thisWt: 0, totalWt: 0, prevAmt: 0, thisAmt: 0, totalAmt: 0 }
+      );
+      return { main: m, details, agg };
+    });
+  }, [rows, mainItems]);
 
   async function createBilling() {
     if (!cutoffDate) return;
@@ -248,24 +289,61 @@ export default function ProgressBilling({ projectId }: { projectId: string }) {
               </tr>
             </thead>
             <tbody>
-              {rows.map((r, i) => (
-                <tr key={r.item_no}>
-                  <td style={{ ...styles.td, ...styles.tdLeft }}>
-                    {i + 1}. {r.description}
-                  </td>
-                  <td style={styles.td}>{r.unit ?? ""}</td>
-                  <td style={styles.td}>{fmtQty(r.qty)}</td>
-                  <td style={styles.td}>{fmtPct(r.weightPct)}</td>
-                  <td style={styles.td}>{fmtQty(r.prevQty)}</td>
-                  <td style={styles.td}>{fmtPct(r.prevWt)}</td>
-                  <td style={styles.td}>{fmtQty(r.thisQty)}</td>
-                  <td style={styles.td}>{fmtPct(r.thisWt)}</td>
-                  <td style={styles.td}>{fmtQty(r.totalQty)}</td>
-                  <td style={styles.td}>{fmtPct(r.totalWt)}</td>
-                  <td style={styles.td}>{r.unit_cost != null ? r.unit_cost.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "-"}</td>
-                  <td style={styles.td}>{r.thisAmt > 0.005 ? r.totalAmt.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "-"}</td>
-                </tr>
-              ))}
+              {grouped.map((g) => {
+                const isOpen = expanded.has(g.main.main_no);
+                return (
+                  <Fragment key={`main-${g.main.main_no}`}>
+                    <tr
+                      onClick={() => toggleMain(g.main.main_no)}
+                      style={{ ...styles.mainRow, cursor: "pointer" }}
+                    >
+                      <td style={{ ...styles.td, ...styles.tdLeft, fontWeight: 700 }}>
+                        <span style={{ ...styles.chevron, display: "inline-block" }} className="no-print">
+                          {isOpen ? "▾" : "▸"}
+                        </span>{" "}
+                        {g.main.main_no}. {g.main.description}
+                      </td>
+                      <td style={styles.td}>-</td>
+                      <td style={styles.td}>-</td>
+                      <td style={styles.td}>{fmtPct(g.agg.weightPct)}</td>
+                      <td style={styles.td}>-</td>
+                      <td style={styles.td}>{fmtPct(g.agg.prevWt)}</td>
+                      <td style={styles.td}>-</td>
+                      <td style={styles.td}>{fmtPct(g.agg.thisWt)}</td>
+                      <td style={styles.td}>-</td>
+                      <td style={styles.td}>{fmtPct(g.agg.totalWt)}</td>
+                      <td style={styles.td}>-</td>
+                      <td style={styles.td}>
+                        {g.agg.thisAmt > 0.005
+                          ? g.agg.totalAmt.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+                          : "-"}
+                      </td>
+                    </tr>
+                    {g.details.map((r) => (
+                      <tr
+                        key={r.item_no}
+                        className="detail-row"
+                        style={{ display: isOpen ? "table-row" : "none" }}
+                      >
+                        <td style={{ ...styles.td, ...styles.tdLeft, ...styles.detailTd }}>
+                          {r.item_no} {r.description}
+                        </td>
+                        <td style={styles.td}>{r.unit ?? ""}</td>
+                        <td style={styles.td}>{fmtQty(r.qty)}</td>
+                        <td style={styles.td}>{fmtPct(r.weightPct)}</td>
+                        <td style={styles.td}>{fmtQty(r.prevQty)}</td>
+                        <td style={styles.td}>{fmtPct(r.prevWt)}</td>
+                        <td style={styles.td}>{fmtQty(r.thisQty)}</td>
+                        <td style={styles.td}>{fmtPct(r.thisWt)}</td>
+                        <td style={styles.td}>{fmtQty(r.totalQty)}</td>
+                        <td style={styles.td}>{fmtPct(r.totalWt)}</td>
+                        <td style={styles.td}>{r.unit_cost != null ? r.unit_cost.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "-"}</td>
+                        <td style={styles.td}>{r.thisAmt > 0.005 ? r.totalAmt.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "-"}</td>
+                      </tr>
+                    ))}
+                  </Fragment>
+                );
+              })}
               <tr style={styles.totalRow}>
                 <td style={{ ...styles.td, ...styles.tdLeft }} colSpan={3}></td>
                 <td style={styles.td}>{fmtPct(totals.weightPct)}</td>
@@ -340,6 +418,7 @@ export default function ProgressBilling({ projectId }: { projectId: string }) {
             text-decoration-color: #111 !important;
           }
           .no-print { display: none !important; }
+          .detail-row { display: table-row !important; }
         }
       `}</style>
     </div>
@@ -401,6 +480,9 @@ const styles: Record<string, React.CSSProperties> = {
   thLeft: { textAlign: "left" },
   td: { border: "1px solid var(--border)", padding: "5px 8px", textAlign: "right", fontSize: 12, color: "var(--text-primary)" },
   tdLeft: { textAlign: "left", color: "var(--text-primary)" },
+  mainRow: { background: "var(--navy-950)" },
+  chevron: { color: "var(--teal-400)", width: 12 },
+  detailTd: { paddingLeft: 20, color: "var(--text-secondary)", fontWeight: 400 },
   totalRow: { fontWeight: 700, color: "var(--teal-400)", background: "var(--navy-950)" },
   certifyRow: { display: "flex", justifyContent: "space-between", gap: 24, marginTop: 20, alignItems: "flex-start", flexWrap: "wrap" },
   certifyText: { fontSize: 12.5, maxWidth: 320, lineHeight: 1.6, color: "var(--text-secondary)" },
