@@ -122,6 +122,7 @@ export default function ProgressBilling({ projectId }: { projectId: string }) {
 
   const totals = useMemo(
     () => ({
+      amount: rows.reduce((s, r) => s + r.amount, 0),
       weightPct: rows.reduce((s, r) => s + r.weightPct, 0),
       prevWt: rows.reduce((s, r) => s + r.prevWt, 0),
       thisWt: rows.reduce((s, r) => s + r.thisWt, 0),
@@ -144,6 +145,7 @@ export default function ProgressBilling({ projectId }: { projectId: string }) {
       const details = (byMain[m.main_no] ?? []).slice().sort((a, b) => a.seq - b.seq);
       const agg = details.reduce(
         (acc, r) => ({
+          amount: acc.amount + r.amount,
           weightPct: acc.weightPct + r.weightPct,
           prevWt: acc.prevWt + r.prevWt,
           thisWt: acc.thisWt + r.thisWt,
@@ -152,7 +154,7 @@ export default function ProgressBilling({ projectId }: { projectId: string }) {
           thisAmt: acc.thisAmt + r.thisAmt,
           totalAmt: acc.totalAmt + r.totalAmt,
         }),
-        { weightPct: 0, prevWt: 0, thisWt: 0, totalWt: 0, prevAmt: 0, thisAmt: 0, totalAmt: 0 }
+        { amount: 0, weightPct: 0, prevWt: 0, thisWt: 0, totalWt: 0, prevAmt: 0, thisAmt: 0, totalAmt: 0 }
       );
       return { main: m, details, agg };
     });
@@ -267,7 +269,7 @@ export default function ProgressBilling({ projectId }: { projectId: string }) {
               <tr>
                 <th style={{ ...styles.th, ...styles.thLeft }} rowSpan={3}>DESCRIPTION</th>
                 <th style={styles.th} rowSpan={3}>UNIT</th>
-                <th style={styles.th} colSpan={2}>CONTRACT</th>
+                <th style={styles.th} colSpan={3}>CONTRACT</th>
                 <th style={styles.th} colSpan={4}>ACCOMPLISHMENT</th>
                 <th style={styles.th} colSpan={2}>TOTAL WORK ACCOMPLISHED</th>
                 <th style={styles.th} rowSpan={3}>UNIT COST</th>
@@ -276,6 +278,7 @@ export default function ProgressBilling({ projectId }: { projectId: string }) {
               <tr>
                 <th style={styles.th} rowSpan={2}>QTY.</th>
                 <th style={styles.th} rowSpan={2}>% WT.</th>
+                <th style={styles.th} rowSpan={2}>AMOUNT</th>
                 <th style={styles.th} colSpan={2}>PREVIOUS</th>
                 <th style={styles.th} colSpan={2}>THIS PAYMENT</th>
                 <th style={styles.th} rowSpan={2}>QTY.</th>
@@ -306,6 +309,7 @@ export default function ProgressBilling({ projectId }: { projectId: string }) {
                       <td style={styles.td}>-</td>
                       <td style={styles.td}>-</td>
                       <td style={styles.td}>{fmtPct(g.agg.weightPct)}</td>
+                      <td style={styles.td}>{g.agg.amount.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                       <td style={styles.td}>-</td>
                       <td style={styles.td}>{fmtPct(g.agg.prevWt)}</td>
                       <td style={styles.td}>-</td>
@@ -331,6 +335,7 @@ export default function ProgressBilling({ projectId }: { projectId: string }) {
                         <td style={styles.td}>{r.unit ?? ""}</td>
                         <td style={styles.td}>{fmtQty(r.qty)}</td>
                         <td style={styles.td}>{fmtPct(r.weightPct)}</td>
+                        <td style={styles.td}>{r.amount.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                         <td style={styles.td}>{fmtQty(r.prevQty)}</td>
                         <td style={styles.td}>{fmtPct(r.prevWt)}</td>
                         <td style={styles.td}>{fmtQty(r.thisQty)}</td>
@@ -347,6 +352,7 @@ export default function ProgressBilling({ projectId }: { projectId: string }) {
               <tr style={styles.totalRow}>
                 <td style={{ ...styles.td, ...styles.tdLeft }} colSpan={3}></td>
                 <td style={styles.td}>{fmtPct(totals.weightPct)}</td>
+                <td style={styles.td}>{totals.amount.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                 <td style={styles.td}></td>
                 <td style={styles.td}>{fmtPct(totals.prevWt)}</td>
                 <td style={styles.td}></td>

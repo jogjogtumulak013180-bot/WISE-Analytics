@@ -180,6 +180,7 @@ export default function ProgressTable({ projectId, refresh }: { projectId: strin
             <tr>
               <th style={styles.th}>Item</th>
               <th style={styles.th}>Description</th>
+              <th style={{ ...styles.th, textAlign: "right" }}>Item cost (₱)</th>
               <th style={{ ...styles.th, textAlign: "right" }}>Weight</th>
               <th style={{ ...styles.th, textAlign: "right" }}>Last recorded</th>
               <th style={{ ...styles.th, textAlign: "right" }}>Actual % complete</th>
@@ -195,6 +196,9 @@ export default function ProgressTable({ projectId, refresh }: { projectId: strin
                 <tr key={it.item_no}>
                   <td style={styles.td}>{it.item_no}</td>
                   <td style={{ ...styles.td, maxWidth: 260 }}>{it.description}</td>
+                  <td style={{ ...styles.td, textAlign: "right" }}>
+                    {it.amount != null ? it.amount.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—"}
+                  </td>
                   <td style={{ ...styles.td, textAlign: "right" }}>{weight}%</td>
                   <td style={{ ...styles.td, textAlign: "right", color: "var(--text-muted)" }}>
                     {last?.pct != null ? `${last.pct}% (${monthLabel(last.period)})` : "—"}
