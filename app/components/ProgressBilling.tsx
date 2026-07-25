@@ -408,6 +408,10 @@ export default function ProgressBilling({ projectId }: { projectId: string }) {
       )}
 
       <style>{`
+        @page {
+          size: landscape;
+          margin: 10mm;
+        }
         @media print {
           body * { visibility: hidden; }
           #sowa-sheet, #sowa-sheet * { visibility: visible; }
@@ -425,6 +429,8 @@ export default function ProgressBilling({ projectId }: { projectId: string }) {
           }
           .no-print { display: none !important; }
           .detail-row { display: table-row !important; }
+          #sowa-sheet table { font-size: 9px !important; table-layout: fixed !important; width: 100% !important; }
+          #sowa-sheet th, #sowa-sheet td { padding: 3px 4px !important; }
         }
       `}</style>
     </div>
