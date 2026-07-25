@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { DashboardSections, type Payload } from "./AnalyticsPanel";
 import ProgressTable from "./ProgressTable";
+import ItemProgressTable from "./ItemProgressTable";
 
 interface ScheduleRow { start_date: string; duration_months: number }
 
@@ -35,12 +36,15 @@ export default function ConstructionProjectWorkspace({ projectId }: { projectId:
 
       {tab === "accomplishment" && <AccomplishmentTab projectId={projectId} refresh={refresh} />}
       {tab === "scurve" && (
-        <DashboardTab
-          projectId={projectId}
-          group="schedule-cost-control"
-          item="schedule-gantt-scurve"
-          refreshTick={refreshTick}
-        />
+        <>
+          <DashboardTab
+            projectId={projectId}
+            group="schedule-cost-control"
+            item="schedule-gantt-scurve"
+            refreshTick={refreshTick}
+          />
+          <ItemProgressTable key={refreshTick} projectId={projectId} />
+        </>
       )}
       {tab === "vo" && (
         <DashboardTab

@@ -6,7 +6,16 @@ import { createClient } from "@supabase/supabase-js";
 const SUPABASE_URL = "https://foqhmxegxkhiujwmlcua.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_SdvYzXz2N-74KYYSii48kg_FuMeUHlp";
 
-export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+// Next.js's App Router server fetch cache will silently cache identical
+// outbound fetch() calls (including Supabase RPC POSTs) unless told not to —
+// this caused dashboards to keep serving stale data after DB updates even on
+// routes marked `export const dynamic = "force-dynamic"`. Force every
+// Supabase request (client- and server-side) to bypass that cache.
+export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  global: {
+    fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }),
+  },
+});
 
 export type ProjectCategory =
   | "Construction Management"
