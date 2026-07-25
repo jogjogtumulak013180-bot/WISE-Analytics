@@ -50,7 +50,7 @@ export default function ConstructionProjectPage({ params }: { params: { id: stri
 
 const styles: Record<string, React.CSSProperties> = {
   shell: { display: "flex", flexDirection: "column", minHeight: "100vh" },
-  main: { padding: "48px 40px 60px", maxWidth: 980, width: "100%", margin: "0 auto" },
+  main: { padding: "48px 40px 60px", maxWidth: 1600, width: "100%", margin: "0 auto" },
   eyebrow: { fontSize: 12, fontWeight: 700, letterSpacing: 1, color: "var(--text-muted)", marginBottom: 10 },
   crumbLink: { color: "var(--teal-400)", textDecoration: "none" },
   h1: { fontSize: 32, fontWeight: 800, margin: 0, letterSpacing: -0.5 },
