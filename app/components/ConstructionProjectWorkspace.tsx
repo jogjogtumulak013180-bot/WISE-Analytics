@@ -5,6 +5,7 @@ import { supabase } from "../lib/supabase";
 import { DashboardSections, type Payload } from "./AnalyticsPanel";
 import ProgressTable from "./ProgressTable";
 import ItemProgressTable from "./ItemProgressTable";
+import ProgressBilling from "./ProgressBilling";
 
 interface ScheduleRow { start_date: string; duration_months: number }
 
@@ -12,6 +13,7 @@ const TABS = [
   { key: "accomplishment", label: "Actual Accomplishment" },
   { key: "scurve", label: "S-Curve" },
   { key: "vo", label: "Variation Orders" },
+  { key: "billing", label: "Progress Billing" },
 ] as const;
 type TabKey = (typeof TABS)[number]["key"];
 
@@ -54,6 +56,7 @@ export default function ConstructionProjectWorkspace({ projectId }: { projectId:
           refreshTick={refreshTick}
         />
       )}
+      {tab === "billing" && <ProgressBilling projectId={projectId} />}
     </div>
   );
 }
