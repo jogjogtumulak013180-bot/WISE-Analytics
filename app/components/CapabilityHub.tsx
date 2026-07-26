@@ -1,10 +1,12 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Sidebar from "./Sidebar";
 import type { CapabilityGroup } from "../lib/waterSystems";
 import { PILLARS } from "../lib/pillars";
+import { useAuth } from "./AuthGate";
 
 interface CapabilityHubProps {
   eyebrow: string;
@@ -16,6 +18,12 @@ interface CapabilityHubProps {
 
 export default function CapabilityHub({ eyebrow, title, subtitle, groups, basePath }: CapabilityHubProps) {
   const router = useRouter();
+  const { role } = useAuth();
+  const blocked = role === "contractor" && basePath !== "/construction";
+
+  useEffect(() => {
+    if (blocked) router.replace("/construction");
+  }, [blocked, router]);
 
   function handleJump(e: React.ChangeEvent<HTMLSelectElement>) {
     const value = e.target.value;
@@ -23,6 +31,8 @@ export default function CapabilityHub({ eyebrow, title, subtitle, groups, basePa
     router.push(`${basePath}/${value}`);
     e.target.value = "";
   }
+
+  if (blocked) return null;
 
   return (
     <div style={styles.shell}>

@@ -2,14 +2,16 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
-import { DashboardSections, type Payload } from "./AnalyticsPanel";
 import ProgressTable from "./ProgressTable";
 import ItemProgressTable from "./ItemProgressTable";
 import ProgressBilling from "./ProgressBilling";
+import ProjectSummary from "./ProjectSummary";
+import DashboardTab from "./DashboardTab";
 
 interface ScheduleRow { start_date: string; duration_months: number }
 
 const TABS = [
+  { key: "summary", label: "Project Summary" },
   { key: "accomplishment", label: "Actual Accomplishment" },
   { key: "scurve", label: "S-Curve" },
   { key: "vo", label: "Variation Orders" },
@@ -18,7 +20,7 @@ const TABS = [
 type TabKey = (typeof TABS)[number]["key"];
 
 export default function ConstructionProjectWorkspace({ projectId }: { projectId: string }) {
-  const [tab, setTab] = useState<TabKey>("accomplishment");
+  const [tab, setTab] = useState<TabKey>("summary");
   const [refreshTick, setRefreshTick] = useState(0);
   const refresh = () => setRefreshTick((n) => n + 1);
 
@@ -36,6 +38,7 @@ export default function ConstructionProjectWorkspace({ projectId }: { projectId:
         ))}
       </div>
 
+      {tab === "summary" && <ProjectSummary projectId={projectId} />}
       {tab === "accomplishment" && <AccomplishmentTab projectId={projectId} refresh={refresh} />}
       {tab === "scurve" && (
         <>
@@ -59,32 +62,6 @@ export default function ConstructionProjectWorkspace({ projectId }: { projectId:
       {tab === "billing" && <ProgressBilling projectId={projectId} />}
     </div>
   );
-}
-
-function DashboardTab({
-  projectId,
-  group,
-  item,
-  refreshTick,
-}: {
-  projectId: string;
-  group: string;
-  item: string;
-  refreshTick: number;
-}) {
-  const [payload, setPayload] = useState<Payload | null>(null);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    setLoading(true);
-    fetch(`/api/analytics?pillar=construction&group=${group}&item=${item}&project=${projectId}`)
-      .then((r) => r.json())
-      .then((j) => setPayload(j as Payload))
-      .catch((e) => setPayload({ kpis: [], error: String(e) }))
-      .finally(() => setLoading(false));
-  }, [projectId, group, item, refreshTick]);
-
-  return <DashboardSections payload={payload} loading={loading} />;
 }
 
 function AccomplishmentTab({ projectId, refresh }: { projectId: string; refresh: () => void }) {

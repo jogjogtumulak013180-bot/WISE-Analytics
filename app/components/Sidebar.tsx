@@ -8,6 +8,7 @@ import { CONSTRUCTION_MANAGEMENT_TOTAL_COUNT } from "../lib/constructionManageme
 import { DEV_PLANNING_TOTAL_COUNT } from "../lib/devPlanning";
 import { MUNICIPAL_INTEL_TOTAL_COUNT } from "../lib/municipalIntel";
 import { EVENT_ORGANIZING_TOTAL_COUNT } from "../lib/eventOrganizing";
+import { useAuth } from "./AuthGate";
 
 type View = "Overview" | ProjectCategory;
 
@@ -28,6 +29,8 @@ interface SidebarProps {
 
 export default function Sidebar({ variant, activeView, onSelectView, overviewCount }: SidebarProps) {
   const pathname = usePathname();
+  const { role, email, signOut } = useAuth();
+  const visibleLinks = role === "admin" ? PRODUCT_LINKS : PRODUCT_LINKS.filter((p) => p.href === "/construction");
 
   return (
     <header style={styles.navbar}>
@@ -57,7 +60,7 @@ export default function Sidebar({ variant, activeView, onSelectView, overviewCou
             </Link>
           )}
 
-          {PRODUCT_LINKS.map((p) => (
+          {visibleLinks.map((p) => (
             <Link key={p.href} href={p.href} style={{ textDecoration: "none" }}>
               <div style={pillStyle(pathname?.startsWith(p.href) ?? false, p.accent)}>
                 <span style={{ fontSize: 14 }}>{p.icon}</span>
@@ -66,6 +69,13 @@ export default function Sidebar({ variant, activeView, onSelectView, overviewCou
               </div>
             </Link>
           ))}
+
+          <div style={styles.userRow}>
+            {email && <span style={styles.userEmail}>{email}</span>}
+            <button onClick={signOut} style={styles.signOutBtn} type="button">
+              Sign out
+            </button>
+          </div>
         </nav>
       </div>
     </header>
@@ -154,5 +164,30 @@ const styles: Record<string, React.CSSProperties> = {
     background: "rgba(255,255,255,0.08)",
     borderRadius: 10,
     padding: "1px 7px",
+  },
+  userRow: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 10,
+    marginLeft: 8,
+    paddingLeft: 14,
+    borderLeft: "1px solid var(--border)",
+    flexShrink: 0,
+  },
+  userEmail: {
+    fontSize: 11.5,
+    color: "var(--text-muted)",
+    whiteSpace: "nowrap",
+  },
+  signOutBtn: {
+    background: "transparent",
+    color: "var(--text-secondary)",
+    border: "1px solid var(--border)",
+    borderRadius: 999,
+    padding: "6px 12px",
+    fontSize: 11.5,
+    fontWeight: 700,
+    cursor: "pointer",
+    whiteSpace: "nowrap",
   },
 };

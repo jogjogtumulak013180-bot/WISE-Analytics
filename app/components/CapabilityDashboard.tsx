@@ -1,6 +1,11 @@
+"use client";
+
+import { useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import Sidebar from "./Sidebar";
 import type { CapabilityGroup, CapabilityItem } from "../lib/waterSystems";
+import { useAuth } from "./AuthGate";
 
 interface CapabilityDashboardProps {
   hubTitle: string;
@@ -17,6 +22,16 @@ export default function CapabilityDashboard({
   item,
   children,
 }: CapabilityDashboardProps) {
+  const router = useRouter();
+  const { role } = useAuth();
+  const blocked = role === "contractor" && hubHref !== "/construction";
+
+  useEffect(() => {
+    if (blocked) router.replace("/construction");
+  }, [blocked, router]);
+
+  if (blocked) return null;
+
   return (
     <div style={styles.shell}>
       <Sidebar variant="secondary" />
