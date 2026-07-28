@@ -24,7 +24,7 @@ export function useAuth(): AuthContextValue {
   return ctx;
 }
 
-type Status = "loading" | "signed-out" | "unauthorized" | "ready";
+type Status = "loading" | "signed-out" | "unauthorized" | "must-change-password" | "ready";
 
 export default function AuthGate({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<Status>("loading");
@@ -36,10 +36,15 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   const [formBusy, setFormBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [changeBusy, setChangeBusy] = useState(false);
+  const [changeError, setChangeError] = useState<string | null>(null);
+
   async function loadProfile(session: Session) {
     const { data, error } = await supabase
       .from("profiles")
-      .select("role, email")
+      .select("role, email, must_change_password")
       .eq("id", session.user.id)
       .single();
 
@@ -50,7 +55,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     }
     setRole(data.role as UserRole);
     setEmail(data.email ?? session.user.email ?? null);
-    setStatus("ready");
+    setStatus(data.must_change_password ? "must-change-password" : "ready");
   }
 
   useEffect(() => {
@@ -97,6 +102,35 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     supabase.auth.signOut();
   }
 
+  async function handleChangePassword(e: React.FormEvent) {
+    e.preventDefault();
+    setChangeError(null);
+    if (newPassword.length < 8) {
+      setChangeError("New password must be at least 8 characters.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setChangeError("Passwords don't match.");
+      return;
+    }
+    setChangeBusy(true);
+    const { error: updateError } = await supabase.auth.updateUser({ password: newPassword });
+    if (updateError) {
+      setChangeBusy(false);
+      setChangeError(updateError.message);
+      return;
+    }
+    const { error: clearError } = await supabase.rpc("clear_must_change_password");
+    setChangeBusy(false);
+    if (clearError) {
+      setChangeError(clearError.message);
+      return;
+    }
+    setNewPassword("");
+    setConfirmPassword("");
+    setStatus("ready");
+  }
+
   if (status === "loading") {
     return (
       <div style={styles.centerScreen}>
@@ -139,6 +173,53 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
             {formBusy ? "Signing in…" : "Sign in"}
           </button>
           {formError && <div style={styles.error}>{formError}</div>}
+        </form>
+      </div>
+    );
+  }
+
+  if (status === "must-change-password") {
+    return (
+      <div style={styles.centerScreen}>
+        <form onSubmit={handleChangePassword} style={styles.card}>
+          <div style={styles.title}>Set a new password</div>
+          <p style={styles.sub}>
+            You&apos;re signed in with a temporary password. Choose a new one to
+            continue — you&apos;ll only need to do this once.
+          </p>
+
+          <label style={styles.label}>
+            New password
+            <input
+              type="password"
+              required
+              autoFocus
+              minLength={8}
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              style={styles.input}
+            />
+          </label>
+          <label style={styles.label}>
+            Confirm new password
+            <input
+              type="password"
+              required
+              minLength={8}
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              style={styles.input}
+            />
+          </label>
+
+          <button type="submit" disabled={changeBusy} style={styles.button}>
+            {changeBusy ? "Saving…" : "Save and continue"}
+          </button>
+          {changeError && <div style={styles.error}>{changeError}</div>}
+
+          <button type="button" onClick={signOut} style={styles.linkBtn}>
+            Sign out instead
+          </button>
         </form>
       </div>
     );
@@ -215,4 +296,13 @@ const styles: Record<string, React.CSSProperties> = {
     marginTop: 6,
   },
   error: { marginTop: 12, fontSize: 12, color: "#f87171", textAlign: "center" },
+  linkBtn: {
+    background: "transparent",
+    border: "none",
+    color: "var(--text-muted)",
+    fontSize: 11.5,
+    cursor: "pointer",
+    marginTop: 14,
+    textDecoration: "underline",
+  },
 };
