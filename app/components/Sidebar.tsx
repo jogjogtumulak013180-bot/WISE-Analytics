@@ -70,6 +70,15 @@ export default function Sidebar({ variant, activeView, onSelectView, overviewCou
             </Link>
           ))}
 
+          {role === "admin" && (
+            <Link href="/admin/users" style={{ textDecoration: "none" }}>
+              <div style={pillStyle(pathname?.startsWith("/admin/users") ?? false, "#a78bfa")}>
+                <span style={{ fontSize: 14 }}>👤</span>
+                <span>Users</span>
+              </div>
+            </Link>
+          )}
+
           <div style={styles.userRow}>
             {email && <span style={styles.userEmail}>{email}</span>}
             <button onClick={signOut} style={styles.signOutBtn} type="button">

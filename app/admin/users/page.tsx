@@ -1,0 +1,518 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import Sidebar from "../../components/Sidebar";
+import { useAuth } from "../../components/AuthGate";
+import { supabase } from "../../lib/supabase";
+
+type Role = "admin" | "contractor";
+
+interface UserRow {
+  id: string;
+  email: string;
+  role: Role | null;
+  must_change_password: boolean | null;
+  created_at: string;
+  last_sign_in_at: string | null;
+  email_confirmed_at: string | null;
+  banned_until: string | null;
+}
+
+function isDeactivated(u: UserRow): boolean {
+  return !!u.banned_until && new Date(u.banned_until).getTime() > Date.now();
+}
+
+function fmtDate(iso: string | null): string {
+  if (!iso) return "—";
+  return new Date(iso).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+}
+
+async function callAdminApi(path: string, init: RequestInit) {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  const res = await fetch(path, {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      ...(init.headers ?? {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json.error ?? `Request failed (${res.status})`);
+  return json;
+}
+
+export default function UserManagementPage() {
+  const router = useRouter();
+  const { role, email: myEmail } = useAuth();
+  const blocked = role !== "admin";
+
+  const [users, setUsers] = useState<UserRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  const [showCreate, setShowCreate] = useState(false);
+  const [createEmail, setCreateEmail] = useState("");
+  const [createPassword, setCreatePassword] = useState("");
+  const [createRole, setCreateRole] = useState<Role>("contractor");
+  const [createBusy, setCreateBusy] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
+
+  const loadUsers = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    const { data, error: rpcError } = await supabase.rpc("admin_list_users");
+    if (rpcError) {
+      setError(rpcError.message);
+    } else {
+      setUsers((data ?? []) as UserRow[]);
+    }
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    if (blocked) {
+      router.replace("/");
+      return;
+    }
+    loadUsers();
+  }, [blocked, router, loadUsers]);
+
+  if (blocked) return null;
+
+  async function handleCreate(e: React.FormEvent) {
+    e.preventDefault();
+    setCreateBusy(true);
+    setCreateError(null);
+    try {
+      await callAdminApi("/api/admin/users", {
+        method: "POST",
+        body: JSON.stringify({ email: createEmail.trim(), password: createPassword, role: createRole }),
+      });
+      setShowCreate(false);
+      setCreateEmail("");
+      setCreatePassword("");
+      setCreateRole("contractor");
+      await loadUsers();
+    } catch (err) {
+      setCreateError(err instanceof Error ? err.message : "Failed to create user");
+    } finally {
+      setCreateBusy(false);
+    }
+  }
+
+  async function handleRoleChange(u: UserRow, newRole: Role) {
+    if (u.email === myEmail && newRole !== "admin") {
+      if (!confirm("This removes your own admin access. Continue?")) return;
+    }
+    setBusyId(u.id);
+    setError(null);
+    const { error: updateError } = await supabase.from("profiles").update({ role: newRole }).eq("id", u.id);
+    setBusyId(null);
+    if (updateError) {
+      setError(updateError.message);
+      return;
+    }
+    await loadUsers();
+  }
+
+  async function handleResetPassword(u: UserRow) {
+    const newPassword = prompt(`New temporary password for ${u.email} (min 8 characters):`);
+    if (!newPassword) return;
+    if (newPassword.length < 8) {
+      setError("Temporary password must be at least 8 characters.");
+      return;
+    }
+    setBusyId(u.id);
+    setError(null);
+    try {
+      await callAdminApi(`/api/admin/users/${u.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ action: "reset-password", password: newPassword }),
+      });
+      await loadUsers();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to reset password");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleToggleBan(u: UserRow) {
+    const deactivated = isDeactivated(u);
+    const verb = deactivated ? "reactivate" : "deactivate";
+    if (!confirm(`${deactivated ? "Reactivate" : "Deactivate"} ${u.email}?`)) return;
+    setBusyId(u.id);
+    setError(null);
+    try {
+      await callAdminApi(`/api/admin/users/${u.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ action: deactivated ? "unban" : "ban" }),
+      });
+      await loadUsers();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : `Failed to ${verb} user`);
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleDelete(u: UserRow) {
+    if (!confirm(`Permanently delete ${u.email}? This cannot be undone.`)) return;
+    setBusyId(u.id);
+    setError(null);
+    try {
+      await callAdminApi(`/api/admin/users/${u.id}`, { method: "DELETE" });
+      await loadUsers();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to delete user");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  return (
+    <div style={styles.shell}>
+      <Sidebar variant="secondary" />
+
+      <main style={styles.main}>
+        <header style={styles.header}>
+          <div>
+            <div style={styles.eyebrow}>ADMIN · INTERNAL TOOL</div>
+            <h1 style={styles.h1}>Users</h1>
+            <div style={styles.headerSub}>
+              Create logins, change roles, reset passwords, and deactivate access for the Project Tracker.
+            </div>
+          </div>
+          <button style={styles.newButton} onClick={() => setShowCreate(true)} type="button">
+            + New user
+          </button>
+        </header>
+
+        {error && <div style={styles.banner}>{error}</div>}
+
+        {loading ? (
+          <div style={styles.loadingText}>Loading…</div>
+        ) : (
+          <div style={styles.tableWrap}>
+            <table style={styles.table}>
+              <thead>
+                <tr>
+                  <th style={styles.th}>Email</th>
+                  <th style={styles.th}>Role</th>
+                  <th style={styles.th}>Status</th>
+                  <th style={styles.th}>Created</th>
+                  <th style={styles.th}>Last sign-in</th>
+                  <th style={styles.th}></th>
+                </tr>
+              </thead>
+              <tbody>
+                {users.map((u) => {
+                  const deactivated = isDeactivated(u);
+                  const rowBusy = busyId === u.id;
+                  return (
+                    <tr key={u.id} style={styles.tr}>
+                      <td style={styles.td}>{u.email}</td>
+                      <td style={styles.td}>
+                        <select
+                          value={u.role ?? ""}
+                          disabled={rowBusy}
+                          onChange={(e) => handleRoleChange(u, e.target.value as Role)}
+                          style={styles.roleSelect}
+                        >
+                          <option value="contractor">Contractor</option>
+                          <option value="admin">Admin</option>
+                        </select>
+                      </td>
+                      <td style={styles.td}>
+                        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                          <span style={deactivated ? styles.badgeOff : styles.badgeOn}>
+                            {deactivated ? "Deactivated" : "Active"}
+                          </span>
+                          {u.must_change_password && <span style={styles.badgeWarn}>Temp password pending</span>}
+                        </div>
+                      </td>
+                      <td style={styles.td}>{fmtDate(u.created_at)}</td>
+                      <td style={styles.td}>{fmtDate(u.last_sign_in_at)}</td>
+                      <td style={styles.td}>
+                        <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+                          <button
+                            style={styles.linkBtn}
+                            disabled={rowBusy}
+                            onClick={() => handleResetPassword(u)}
+                            type="button"
+                          >
+                            Reset password
+                          </button>
+                          <button
+                            style={styles.linkBtn}
+                            disabled={rowBusy}
+                            onClick={() => handleToggleBan(u)}
+                            type="button"
+                          >
+                            {deactivated ? "Reactivate" : "Deactivate"}
+                          </button>
+                          <button
+                            style={styles.dangerBtn}
+                            disabled={rowBusy}
+                            onClick={() => handleDelete(u)}
+                            type="button"
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+                {users.length === 0 && (
+                  <tr>
+                    <td style={styles.td} colSpan={6}>
+                      No users yet.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </main>
+
+      {showCreate && (
+        <div style={styles.modalOverlay} onClick={() => !createBusy && setShowCreate(false)}>
+          <form style={styles.modal} onClick={(e) => e.stopPropagation()} onSubmit={handleCreate}>
+            <div style={styles.modalTitle}>New user</div>
+
+            <label style={styles.label}>
+              Email
+              <input
+                type="email"
+                required
+                autoFocus
+                value={createEmail}
+                onChange={(e) => setCreateEmail(e.target.value)}
+                style={styles.input}
+              />
+            </label>
+            <label style={styles.label}>
+              Temporary password
+              <input
+                type="text"
+                required
+                minLength={8}
+                value={createPassword}
+                onChange={(e) => setCreatePassword(e.target.value)}
+                style={styles.input}
+                placeholder="At least 8 characters"
+              />
+            </label>
+            <label style={styles.label}>
+              Role
+              <select
+                value={createRole}
+                onChange={(e) => setCreateRole(e.target.value as Role)}
+                style={styles.input}
+              >
+                <option value="contractor">Contractor</option>
+                <option value="admin">Admin</option>
+              </select>
+            </label>
+
+            <div style={{ display: "flex", gap: 10, marginTop: 6 }}>
+              <button type="submit" disabled={createBusy} style={styles.newButton}>
+                {createBusy ? "Creating…" : "Create user"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowCreate(false)}
+                disabled={createBusy}
+                style={styles.cancelBtn}
+              >
+                Cancel
+              </button>
+            </div>
+            {createError && <div style={styles.error}>{createError}</div>}
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const styles: Record<string, React.CSSProperties> = {
+  shell: { display: "flex", flexDirection: "column", minHeight: "100vh" },
+  main: { padding: "48px 40px 60px", maxWidth: 1200, width: "100%", margin: "0 auto" },
+  header: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    marginBottom: 32,
+    gap: 20,
+  },
+  eyebrow: {
+    fontSize: 12,
+    fontWeight: 700,
+    letterSpacing: 2,
+    color: "var(--text-muted)",
+    marginBottom: 12,
+  },
+  h1: { fontSize: 48, fontWeight: 800, margin: 0, letterSpacing: -1 },
+  headerSub: { fontSize: 14, color: "var(--text-secondary)", marginTop: 10, maxWidth: 560 },
+  newButton: {
+    background: "linear-gradient(135deg, var(--teal-500), var(--cyan-400))",
+    color: "var(--navy-950)",
+    border: "none",
+    borderRadius: 8,
+    padding: "10px 16px",
+    fontWeight: 700,
+    fontSize: 13,
+    cursor: "pointer",
+    whiteSpace: "nowrap",
+  },
+  loadingText: { color: "var(--text-secondary)", fontSize: 13 },
+  banner: {
+    background: "rgba(248,113,113,0.1)",
+    border: "1px solid rgba(248,113,113,0.35)",
+    color: "#f87171",
+    borderRadius: 8,
+    padding: "10px 14px",
+    fontSize: 13,
+    marginBottom: 20,
+  },
+  tableWrap: {
+    background: "var(--navy-900)",
+    border: "1px solid var(--border)",
+    borderRadius: 12,
+    overflow: "hidden",
+  },
+  table: { width: "100%", borderCollapse: "collapse" },
+  th: {
+    textAlign: "left",
+    fontSize: 11,
+    fontWeight: 700,
+    letterSpacing: 0.5,
+    textTransform: "uppercase",
+    color: "var(--text-muted)",
+    padding: "12px 16px",
+    borderBottom: "1px solid var(--border)",
+  },
+  tr: { borderBottom: "1px solid var(--border)" },
+  td: {
+    padding: "12px 16px",
+    fontSize: 13,
+    color: "var(--text-primary)",
+    verticalAlign: "middle",
+  },
+  roleSelect: {
+    background: "var(--navy-950)",
+    color: "var(--text-primary)",
+    border: "1px solid var(--border)",
+    borderRadius: 6,
+    padding: "5px 8px",
+    fontSize: 12.5,
+    fontWeight: 600,
+  },
+  badgeOn: {
+    fontSize: 10.5,
+    fontWeight: 700,
+    color: "#34d399",
+    background: "rgba(52,211,153,0.12)",
+    border: "1px solid rgba(52,211,153,0.3)",
+    borderRadius: 999,
+    padding: "2px 9px",
+  },
+  badgeOff: {
+    fontSize: 10.5,
+    fontWeight: 700,
+    color: "#f87171",
+    background: "rgba(248,113,113,0.1)",
+    border: "1px solid rgba(248,113,113,0.3)",
+    borderRadius: 999,
+    padding: "2px 9px",
+  },
+  badgeWarn: {
+    fontSize: 10.5,
+    fontWeight: 700,
+    color: "#fbbf24",
+    background: "rgba(251,191,36,0.1)",
+    border: "1px solid rgba(251,191,36,0.3)",
+    borderRadius: 999,
+    padding: "2px 9px",
+  },
+  linkBtn: {
+    background: "transparent",
+    border: "1px solid var(--border)",
+    color: "var(--text-secondary)",
+    borderRadius: 7,
+    padding: "5px 10px",
+    fontSize: 11.5,
+    fontWeight: 700,
+    cursor: "pointer",
+    whiteSpace: "nowrap",
+  },
+  dangerBtn: {
+    background: "transparent",
+    border: "1px solid rgba(248,113,113,0.35)",
+    color: "#f87171",
+    borderRadius: 7,
+    padding: "5px 10px",
+    fontSize: 11.5,
+    fontWeight: 700,
+    cursor: "pointer",
+    whiteSpace: "nowrap",
+  },
+  modalOverlay: {
+    position: "fixed",
+    inset: 0,
+    background: "rgba(5,10,20,0.6)",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 20,
+    zIndex: 50,
+  },
+  modal: {
+    background: "var(--navy-900)",
+    border: "1px solid var(--border)",
+    borderRadius: 14,
+    padding: 24,
+    width: "100%",
+    maxWidth: 420,
+    display: "flex",
+    flexDirection: "column",
+    gap: 4,
+  },
+  modalTitle: { fontSize: 16, fontWeight: 800, color: "var(--text-primary)", marginBottom: 14 },
+  label: {
+    display: "flex",
+    flexDirection: "column",
+    gap: 5,
+    fontSize: 11,
+    fontWeight: 700,
+    color: "var(--text-muted)",
+    marginBottom: 14,
+  },
+  input: {
+    background: "var(--navy-950)",
+    color: "var(--text-primary)",
+    border: "1px solid var(--border)",
+    borderRadius: 8,
+    padding: "9px 12px",
+    fontSize: 13.5,
+    fontWeight: 400,
+  },
+  cancelBtn: {
+    background: "transparent",
+    border: "1px solid var(--border)",
+    color: "var(--text-secondary)",
+    borderRadius: 8,
+    padding: "10px 16px",
+    fontWeight: 700,
+    fontSize: 13,
+    cursor: "pointer",
+  },
+  error: { marginTop: 12, fontSize: 12, color: "#f87171" },
+};
