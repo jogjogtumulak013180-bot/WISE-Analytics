@@ -5,6 +5,8 @@ import { deriveTempPassword } from "../../../lib/tempPassword";
 
 export const dynamic = "force-dynamic";
 
+const VALID_ROLES = ["admin", "contractor", "site_engineer", "construction_consultant", "owner"];
+
 /**
  * POST /api/admin/users
  * Body: { email, role }
@@ -25,7 +27,7 @@ export async function POST(req: NextRequest) {
 
   const body = await req.json().catch(() => null);
   const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
-  const role = body?.role === "admin" ? "admin" : "contractor";
+  const role = typeof body?.role === "string" && VALID_ROLES.includes(body.role) ? body.role : "contractor";
 
   if (!email || !email.includes("@")) {
     return NextResponse.json({ error: "A valid email is required" }, { status: 400 });

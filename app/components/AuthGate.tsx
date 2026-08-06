@@ -4,7 +4,17 @@ import { createContext, useContext, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 
-export type UserRole = "admin" | "contractor";
+export type UserRole = "admin" | "contractor" | "site_engineer" | "construction_consultant" | "owner";
+
+const VALID_ROLES: UserRole[] = ["admin", "contractor", "site_engineer", "construction_consultant", "owner"];
+
+export const ROLE_LABELS: Record<UserRole, string> = {
+  admin: "Admin",
+  contractor: "Contractor",
+  site_engineer: "Site Engineer",
+  construction_consultant: "Construction Consultant",
+  owner: "Owner",
+};
 
 interface AuthContextValue {
   role: UserRole;
@@ -48,7 +58,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
       .eq("id", session.user.id)
       .single();
 
-    if (error || !data || (data.role !== "admin" && data.role !== "contractor")) {
+    if (error || !data || !VALID_ROLES.includes(data.role as UserRole)) {
       setRole(null);
       setStatus("unauthorized");
       return;

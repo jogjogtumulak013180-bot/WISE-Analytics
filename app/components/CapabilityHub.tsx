@@ -19,7 +19,7 @@ interface CapabilityHubProps {
 export default function CapabilityHub({ eyebrow, title, subtitle, groups, basePath }: CapabilityHubProps) {
   const router = useRouter();
   const { role } = useAuth();
-  const blocked = role === "contractor" && basePath !== "/construction";
+  const blocked = role !== "admin" && basePath !== "/construction";
 
   useEffect(() => {
     if (blocked) router.replace("/construction");

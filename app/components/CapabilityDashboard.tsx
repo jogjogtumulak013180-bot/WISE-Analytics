@@ -24,7 +24,7 @@ export default function CapabilityDashboard({
 }: CapabilityDashboardProps) {
   const router = useRouter();
   const { role } = useAuth();
-  const blocked = role === "contractor" && hubHref !== "/construction";
+  const blocked = role !== "admin" && hubHref !== "/construction";
 
   useEffect(() => {
     if (blocked) router.replace("/construction");

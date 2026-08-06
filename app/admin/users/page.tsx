@@ -3,10 +3,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Sidebar from "../../components/Sidebar";
-import { useAuth } from "../../components/AuthGate";
+import { useAuth, ROLE_LABELS, type UserRole } from "../../components/AuthGate";
 import { supabase } from "../../lib/supabase";
 
-type Role = "admin" | "contractor";
+type Role = UserRole;
+
+const ASSIGNABLE_ROLES: Role[] = ["contractor", "site_engineer", "construction_consultant", "owner", "admin"];
 
 interface UserRow {
   id: string;
@@ -248,8 +250,11 @@ export default function UserManagementPage() {
                           onChange={(e) => handleRoleChange(u, e.target.value as Role)}
                           style={styles.roleSelect}
                         >
-                          <option value="contractor">Contractor</option>
-                          <option value="admin">Admin</option>
+                          {ASSIGNABLE_ROLES.map((r) => (
+                            <option key={r} value={r}>
+                              {ROLE_LABELS[r]}
+                            </option>
+                          ))}
                         </select>
                       </td>
                       <td style={styles.td}>
@@ -333,8 +338,11 @@ export default function UserManagementPage() {
                 onChange={(e) => setCreateRole(e.target.value as Role)}
                 style={styles.input}
               >
-                <option value="contractor">Contractor</option>
-                <option value="admin">Admin</option>
+                {ASSIGNABLE_ROLES.map((r) => (
+                  <option key={r} value={r}>
+                    {ROLE_LABELS[r]}
+                  </option>
+                ))}
               </select>
             </label>
 
