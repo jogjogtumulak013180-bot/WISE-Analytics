@@ -1,8 +1,14 @@
 /**
  * Deterministic temporary password: base64 of the user's (trimmed,
  * lowercased) email address. No randomness, no secret involved — same email
- * always produces the same temp password, so an admin can compute/communicate
- * it without storing or transmitting anything extra.
+ * always produces the same temp password, so it can be recomputed anywhere
+ * (server API routes, or directly in the admin's browser for the Users
+ * table) without storing or transmitting it separately.
+ *
+ * Uses btoa() rather than Node's Buffer specifically so this file works
+ * unchanged in both server code (API routes) and client components (the
+ * Users dashboard shows every pending user's temp password inline) —
+ * Buffer isn't available in the browser.
  *
  * Security note: base64 is an ENCODING, not encryption — it's trivially
  * reversible by anyone who sees it, and just as trivially computable by
@@ -15,5 +21,5 @@
  */
 export function deriveTempPassword(email: string): string {
   const normalized = email.trim().toLowerCase();
-  return Buffer.from(normalized, "utf8").toString("base64");
+  return btoa(normalized);
 }

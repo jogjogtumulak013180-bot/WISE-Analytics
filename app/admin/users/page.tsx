@@ -15,6 +15,7 @@ import {
   type UserRole,
 } from "../../lib/roles";
 import { PILLARS } from "../../lib/pillars";
+import { deriveTempPassword } from "../../lib/tempPassword";
 
 type Role = UserRole;
 
@@ -316,11 +317,25 @@ export default function UserManagementPage() {
                         )}
                       </td>
                       <td style={styles.td}>
-                        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                          <span style={deactivated ? styles.badgeOff : styles.badgeOn}>
-                            {deactivated ? "Deactivated" : "Active"}
-                          </span>
-                          {u.must_change_password && <span style={styles.badgeWarn}>Temp password pending</span>}
+                        <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+                          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                            <span style={deactivated ? styles.badgeOff : styles.badgeOn}>
+                              {deactivated ? "Deactivated" : "Active"}
+                            </span>
+                            {u.must_change_password && <span style={styles.badgeWarn}>Temp password pending</span>}
+                          </div>
+                          {u.must_change_password && (
+                            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                              <code style={styles.code}>{deriveTempPassword(u.email)}</code>
+                              <button
+                                type="button"
+                                style={styles.copyBtn}
+                                onClick={() => navigator.clipboard?.writeText(deriveTempPassword(u.email))}
+                              >
+                                Copy
+                              </button>
+                            </div>
+                          )}
                         </div>
                       </td>
                       <td style={styles.td}>{fmtDate(u.created_at)}</td>
@@ -486,6 +501,16 @@ const styles: Record<string, React.CSSProperties> = {
     fontFamily: "monospace",
   },
   revealHint: { color: "var(--text-muted)", fontSize: 12 },
+  copyBtn: {
+    background: "transparent",
+    border: "1px solid var(--border)",
+    color: "var(--text-muted)",
+    borderRadius: 5,
+    padding: "1px 7px",
+    fontSize: 10.5,
+    fontWeight: 700,
+    cursor: "pointer",
+  },
   autoPasswordNote: {
     fontSize: 12,
     color: "var(--text-muted)",
