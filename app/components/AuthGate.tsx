@@ -3,21 +3,14 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
+import { isUserRole, type Pillar, type UserRole } from "../lib/roles";
 
-export type UserRole = "admin" | "contractor" | "site_engineer" | "construction_consultant" | "owner";
-
-const VALID_ROLES: UserRole[] = ["admin", "contractor", "site_engineer", "construction_consultant", "owner"];
-
-export const ROLE_LABELS: Record<UserRole, string> = {
-  admin: "Admin",
-  contractor: "Contractor",
-  site_engineer: "Site Engineer",
-  construction_consultant: "Construction Consultant",
-  owner: "Owner",
-};
+export type { UserRole, Pillar };
 
 interface AuthContextValue {
   role: UserRole;
+  /** The service line this role is scoped to, or null for admin (all pillars). */
+  pillar: Pillar | null;
   email: string | null;
   signOut: () => void;
 }
@@ -29,7 +22,12 @@ export function useAuth(): AuthContextValue {
   if (!ctx) {
     // Defensive fallback — every page renders inside AuthGate via the root
     // layout, so this should never actually trigger in practice.
-    return { role: "contractor", email: null, signOut: () => supabase.auth.signOut() };
+    return {
+      role: "contractor",
+      pillar: "construction",
+      email: null,
+      signOut: () => supabase.auth.signOut(),
+    };
   }
   return ctx;
 }
@@ -39,6 +37,7 @@ type Status = "loading" | "signed-out" | "unauthorized" | "must-change-password"
 export default function AuthGate({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<Status>("loading");
   const [role, setRole] = useState<UserRole | null>(null);
+  const [pillar, setPillar] = useState<Pillar | null>(null);
   const [email, setEmail] = useState<string | null>(null);
 
   const [formEmail, setFormEmail] = useState("");
@@ -54,16 +53,18 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   async function loadProfile(session: Session) {
     const { data, error } = await supabase
       .from("profiles")
-      .select("role, email, must_change_password")
+      .select("role, pillar, email, must_change_password")
       .eq("id", session.user.id)
       .single();
 
-    if (error || !data || !VALID_ROLES.includes(data.role as UserRole)) {
+    if (error || !data || !isUserRole(data.role)) {
       setRole(null);
+      setPillar(null);
       setStatus("unauthorized");
       return;
     }
-    setRole(data.role as UserRole);
+    setRole(data.role);
+    setPillar((data.pillar as Pillar | null) ?? null);
     setEmail(data.email ?? session.user.email ?? null);
     setStatus(data.must_change_password ? "must-change-password" : "ready");
   }
@@ -83,6 +84,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
         loadProfile(session);
       } else {
         setRole(null);
+        setPillar(null);
         setEmail(null);
         setStatus("signed-out");
       }
@@ -253,7 +255,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ role: role as UserRole, email, signOut }}>
+    <AuthContext.Provider value={{ role: role as UserRole, pillar, email, signOut }}>
       {children}
     </AuthContext.Provider>
   );

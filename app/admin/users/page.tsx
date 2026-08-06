@@ -3,22 +3,28 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Sidebar from "../../components/Sidebar";
-import { useAuth, ROLE_LABELS, type UserRole } from "../../components/AuthGate";
+import { useAuth } from "../../components/AuthGate";
 import { supabase } from "../../lib/supabase";
+import { ASSIGNABLE_ROLES, roleLabel, rolePillar, type UserRole } from "../../lib/roles";
+import { findPillar } from "../../lib/pillars";
 
 type Role = UserRole;
-
-const ASSIGNABLE_ROLES: Role[] = ["contractor", "site_engineer", "construction_consultant", "owner", "admin"];
 
 interface UserRow {
   id: string;
   email: string;
   role: Role | null;
+  pillar: string | null;
   must_change_password: boolean | null;
   created_at: string;
   last_sign_in_at: string | null;
   email_confirmed_at: string | null;
   banned_until: string | null;
+}
+
+function serviceLabel(pillar: string | null): string {
+  if (!pillar) return "All services";
+  return findPillar(pillar)?.title ?? pillar;
 }
 
 function isDeactivated(u: UserRow): boolean {
@@ -116,7 +122,12 @@ export default function UserManagementPage() {
     }
     setBusyId(u.id);
     setError(null);
-    const { error: updateError } = await supabase.from("profiles").update({ role: newRole }).eq("id", u.id);
+    // pillar is implied by role (see lib/roles.ts) and the DB enforces the
+    // pairing via profiles_role_pillar_check, so both must be written together.
+    const { error: updateError } = await supabase
+      .from("profiles")
+      .update({ role: newRole, pillar: rolePillar(newRole) })
+      .eq("id", u.id);
     setBusyId(null);
     if (updateError) {
       setError(updateError.message);
@@ -230,6 +241,7 @@ export default function UserManagementPage() {
                 <tr>
                   <th style={styles.th}>Email</th>
                   <th style={styles.th}>Role</th>
+                  <th style={styles.th}>Service</th>
                   <th style={styles.th}>Status</th>
                   <th style={styles.th}>Created</th>
                   <th style={styles.th}>Last sign-in</th>
@@ -252,11 +264,12 @@ export default function UserManagementPage() {
                         >
                           {ASSIGNABLE_ROLES.map((r) => (
                             <option key={r} value={r}>
-                              {ROLE_LABELS[r]}
+                              {roleLabel(r)}
                             </option>
                           ))}
                         </select>
                       </td>
+                      <td style={styles.td}>{serviceLabel(u.pillar)}</td>
                       <td style={styles.td}>
                         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                           <span style={deactivated ? styles.badgeOff : styles.badgeOn}>
@@ -300,7 +313,7 @@ export default function UserManagementPage() {
                 })}
                 {users.length === 0 && (
                   <tr>
-                    <td style={styles.td} colSpan={6}>
+                    <td style={styles.td} colSpan={7}>
                       No users yet.
                     </td>
                   </tr>
@@ -340,7 +353,7 @@ export default function UserManagementPage() {
               >
                 {ASSIGNABLE_ROLES.map((r) => (
                   <option key={r} value={r}>
-                    {ROLE_LABELS[r]}
+                    {roleLabel(r)}
                   </option>
                 ))}
               </select>

@@ -29,8 +29,8 @@ interface SidebarProps {
 
 export default function Sidebar({ variant, activeView, onSelectView, overviewCount }: SidebarProps) {
   const pathname = usePathname();
-  const { role, email, signOut } = useAuth();
-  const visibleLinks = role === "admin" ? PRODUCT_LINKS : PRODUCT_LINKS.filter((p) => p.href === "/construction");
+  const { role, pillar, email, signOut } = useAuth();
+  const visibleLinks = role === "admin" ? PRODUCT_LINKS : PRODUCT_LINKS.filter((p) => p.href === `/${pillar}`);
 
   return (
     <header style={styles.navbar}>

@@ -23,12 +23,12 @@ export default function CapabilityDashboard({
   children,
 }: CapabilityDashboardProps) {
   const router = useRouter();
-  const { role } = useAuth();
-  const blocked = role !== "admin" && hubHref !== "/construction";
+  const { role, pillar } = useAuth();
+  const blocked = role !== "admin" && hubHref !== `/${pillar}`;
 
   useEffect(() => {
-    if (blocked) router.replace("/construction");
-  }, [blocked, router]);
+    if (blocked) router.replace(pillar ? `/${pillar}` : "/");
+  }, [blocked, pillar, router]);
 
   if (blocked) return null;
 

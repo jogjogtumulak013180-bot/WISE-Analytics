@@ -18,12 +18,12 @@ interface CapabilityHubProps {
 
 export default function CapabilityHub({ eyebrow, title, subtitle, groups, basePath }: CapabilityHubProps) {
   const router = useRouter();
-  const { role } = useAuth();
-  const blocked = role !== "admin" && basePath !== "/construction";
+  const { role, pillar } = useAuth();
+  const blocked = role !== "admin" && basePath !== `/${pillar}`;
 
   useEffect(() => {
-    if (blocked) router.replace("/construction");
-  }, [blocked, router]);
+    if (blocked) router.replace(pillar ? `/${pillar}` : "/");
+  }, [blocked, pillar, router]);
 
   function handleJump(e: React.ChangeEvent<HTMLSelectElement>) {
     const value = e.target.value;

@@ -2,19 +2,20 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin, AdminAuthError } from "../../../lib/adminAuth";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin";
 import { deriveTempPassword } from "../../../lib/tempPassword";
+import { isUserRole, rolePillar } from "../../../lib/roles";
 
 export const dynamic = "force-dynamic";
-
-const VALID_ROLES = ["admin", "contractor", "site_engineer", "construction_consultant", "owner"];
 
 /**
  * POST /api/admin/users
  * Body: { email, role }
  * Creates a new Supabase Auth user (email/password, pre-confirmed) plus the
  * matching profiles row. The temp password is auto-generated (base64 of the
- * email — see lib/tempPassword.ts), not admin-supplied. The account is
- * forced to change its password on first login (must_change_password:
- * true), same as the existing single-user flow in AuthGate.
+ * email — see lib/tempPassword.ts), not admin-supplied. The role determines
+ * the pillar (service line) automatically — see lib/roles.ts — there's no
+ * separate pillar field. The account is forced to change its password on
+ * first login (must_change_password: true), same as the existing
+ * single-user flow in AuthGate.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -27,7 +28,8 @@ export async function POST(req: NextRequest) {
 
   const body = await req.json().catch(() => null);
   const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
-  const role = typeof body?.role === "string" && VALID_ROLES.includes(body.role) ? body.role : "contractor";
+  const role = isUserRole(body?.role) ? body.role : "contractor";
+  const pillar = rolePillar(role);
 
   if (!email || !email.includes("@")) {
     return NextResponse.json({ error: "A valid email is required" }, { status: 400 });
@@ -49,6 +51,7 @@ export async function POST(req: NextRequest) {
     id: created.user.id,
     email,
     role,
+    pillar,
     must_change_password: true,
   });
   if (profileErr) {
@@ -57,5 +60,5 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: `Profile creation failed: ${profileErr.message}` }, { status: 500 });
   }
 
-  return NextResponse.json({ id: created.user.id, email, role, password });
+  return NextResponse.json({ id: created.user.id, email, role, pillar, password });
 }
