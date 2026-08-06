@@ -5,8 +5,16 @@ import { useRouter } from "next/navigation";
 import Sidebar from "../../components/Sidebar";
 import { useAuth } from "../../components/AuthGate";
 import { supabase } from "../../lib/supabase";
-import { ASSIGNABLE_ROLES, roleLabel, rolePillar, type UserRole } from "../../lib/roles";
-import { findPillar } from "../../lib/pillars";
+import {
+  ASSIGNABLE_ROLES,
+  PILLARS_WITH_ROLES,
+  defaultRoleForPillar,
+  roleLabel,
+  rolePillar,
+  type Pillar,
+  type UserRole,
+} from "../../lib/roles";
+import { PILLARS } from "../../lib/pillars";
 
 type Role = UserRole;
 
@@ -20,11 +28,6 @@ interface UserRow {
   last_sign_in_at: string | null;
   email_confirmed_at: string | null;
   banned_until: string | null;
-}
-
-function serviceLabel(pillar: string | null): string {
-  if (!pillar) return "All services";
-  return findPillar(pillar)?.title ?? pillar;
 }
 
 function isDeactivated(u: UserRow): boolean {
@@ -127,6 +130,27 @@ export default function UserManagementPage() {
     const { error: updateError } = await supabase
       .from("profiles")
       .update({ role: newRole, pillar: rolePillar(newRole) })
+      .eq("id", u.id);
+    setBusyId(null);
+    if (updateError) {
+      setError(updateError.message);
+      return;
+    }
+    await loadUsers();
+  }
+
+  async function handleServiceChange(u: UserRow, newPillar: Pillar) {
+    if (newPillar === u.pillar) return;
+    // Only pillars with at least one defined role are selectable in the UI
+    // (see PILLARS_WITH_ROLES), so this should always resolve — but guard
+    // anyway rather than writing a role/pillar pair the DB would reject.
+    const newRole = defaultRoleForPillar(newPillar);
+    if (!newRole) return;
+    setBusyId(u.id);
+    setError(null);
+    const { error: updateError } = await supabase
+      .from("profiles")
+      .update({ role: newRole, pillar: newPillar })
       .eq("id", u.id);
     setBusyId(null);
     if (updateError) {
@@ -269,7 +293,28 @@ export default function UserManagementPage() {
                           ))}
                         </select>
                       </td>
-                      <td style={styles.td}>{serviceLabel(u.pillar)}</td>
+                      <td style={styles.td}>
+                        {u.role === "admin" ? (
+                          <span style={styles.mutedText}>All services</span>
+                        ) : (
+                          <select
+                            value={u.pillar ?? ""}
+                            disabled={rowBusy}
+                            onChange={(e) => handleServiceChange(u, e.target.value as Pillar)}
+                            style={styles.roleSelect}
+                          >
+                            {PILLARS.map((p) => {
+                              const enabled = PILLARS_WITH_ROLES.includes(p.slug as Pillar);
+                              return (
+                                <option key={p.slug} value={p.slug} disabled={!enabled}>
+                                  {p.title}
+                                  {!enabled ? " (no roles yet)" : ""}
+                                </option>
+                              );
+                            })}
+                          </select>
+                        )}
+                      </td>
                       <td style={styles.td}>
                         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                           <span style={deactivated ? styles.badgeOff : styles.badgeOn}>
@@ -480,6 +525,7 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: 12.5,
     fontWeight: 600,
   },
+  mutedText: { color: "var(--text-muted)", fontSize: 12.5 },
   badgeOn: {
     fontSize: 10.5,
     fontWeight: 700,
