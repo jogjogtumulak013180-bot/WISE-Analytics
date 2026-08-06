@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin, AdminAuthError } from "../../../../lib/adminAuth";
 import { supabaseAdmin } from "../../../../lib/supabaseAdmin";
+import { deriveTempPassword } from "../../../../lib/tempPassword";
 import type { User } from "@supabase/supabase-js";
 
 export const dynamic = "force-dynamic";
@@ -20,9 +21,10 @@ async function authOrError(
 
 /**
  * PATCH /api/admin/users/[id]
- * Body: { action: "reset-password", password } — sets a new temp password
- *   and flags must_change_password so the user is forced to pick their own
- *   on next login.
+ * Body: { action: "reset-password" } — re-derives the temp password from
+ *   the user's own email (see lib/tempPassword.ts, same as account
+ *   creation) and flags must_change_password so they're forced to pick
+ *   their own on next login.
  * Body: { action: "ban" | "unban" } — deactivates/reactivates the account.
  */
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
@@ -34,13 +36,12 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   const admin = supabaseAdmin();
 
   if (action === "reset-password") {
-    const password = typeof body?.password === "string" ? body.password : "";
-    if (password.length < 8) {
-      return NextResponse.json(
-        { error: "New temporary password must be at least 8 characters" },
-        { status: 400 }
-      );
+    const { data: fetched, error: fetchErr } = await admin.auth.admin.getUserById(params.id);
+    if (fetchErr || !fetched.user?.email) {
+      return NextResponse.json({ error: fetchErr?.message ?? "User not found" }, { status: 404 });
     }
+    const password = deriveTempPassword(fetched.user.email);
+
     const { error: pwErr } = await admin.auth.admin.updateUserById(params.id, { password });
     if (pwErr) return NextResponse.json({ error: pwErr.message }, { status: 400 });
 
@@ -50,7 +51,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       .eq("id", params.id);
     if (profErr) return NextResponse.json({ error: profErr.message }, { status: 500 });
 
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, password });
   }
 
   if (action === "ban" || action === "unban") {

@@ -56,10 +56,14 @@ export default function UserManagementPage() {
 
   const [showCreate, setShowCreate] = useState(false);
   const [createEmail, setCreateEmail] = useState("");
-  const [createPassword, setCreatePassword] = useState("");
   const [createRole, setCreateRole] = useState<Role>("contractor");
   const [createBusy, setCreateBusy] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
+
+  // Temp passwords are auto-generated (base64 of the email — see
+  // lib/tempPassword.ts) rather than typed in, so we surface the result
+  // here once so the admin can copy/send it.
+  const [revealed, setRevealed] = useState<{ email: string; password: string } | null>(null);
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
@@ -88,14 +92,14 @@ export default function UserManagementPage() {
     setCreateBusy(true);
     setCreateError(null);
     try {
-      await callAdminApi("/api/admin/users", {
+      const result = await callAdminApi("/api/admin/users", {
         method: "POST",
-        body: JSON.stringify({ email: createEmail.trim(), password: createPassword, role: createRole }),
+        body: JSON.stringify({ email: createEmail.trim(), role: createRole }),
       });
       setShowCreate(false);
       setCreateEmail("");
-      setCreatePassword("");
       setCreateRole("contractor");
+      setRevealed({ email: result.email, password: result.password });
       await loadUsers();
     } catch (err) {
       setCreateError(err instanceof Error ? err.message : "Failed to create user");
@@ -120,19 +124,15 @@ export default function UserManagementPage() {
   }
 
   async function handleResetPassword(u: UserRow) {
-    const newPassword = prompt(`New temporary password for ${u.email} (min 8 characters):`);
-    if (!newPassword) return;
-    if (newPassword.length < 8) {
-      setError("Temporary password must be at least 8 characters.");
-      return;
-    }
+    if (!confirm(`Reset ${u.email}'s password to a new auto-generated temp password?`)) return;
     setBusyId(u.id);
     setError(null);
     try {
-      await callAdminApi(`/api/admin/users/${u.id}`, {
+      const result = await callAdminApi(`/api/admin/users/${u.id}`, {
         method: "PATCH",
-        body: JSON.stringify({ action: "reset-password", password: newPassword }),
+        body: JSON.stringify({ action: "reset-password" }),
       });
+      setRevealed({ email: u.email, password: result.password });
       await loadUsers();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to reset password");
@@ -193,6 +193,31 @@ export default function UserManagementPage() {
         </header>
 
         {error && <div style={styles.banner}>{error}</div>}
+
+        {revealed && (
+          <div style={styles.revealBanner}>
+            <div>
+              Temp password for <strong>{revealed.email}</strong>:{" "}
+              <code style={styles.code}>{revealed.password}</code>
+              <span style={styles.revealHint}>
+                {" "}
+                — they&apos;ll be asked to set their own on first login.
+              </span>
+            </div>
+            <button
+              type="button"
+              style={styles.linkBtn}
+              onClick={() => {
+                navigator.clipboard?.writeText(revealed.password);
+              }}
+            >
+              Copy
+            </button>
+            <button type="button" style={styles.linkBtn} onClick={() => setRevealed(null)}>
+              Dismiss
+            </button>
+          </div>
+        )}
 
         {loading ? (
           <div style={styles.loadingText}>Loading…</div>
@@ -297,18 +322,10 @@ export default function UserManagementPage() {
                 style={styles.input}
               />
             </label>
-            <label style={styles.label}>
-              Temporary password
-              <input
-                type="text"
-                required
-                minLength={8}
-                value={createPassword}
-                onChange={(e) => setCreatePassword(e.target.value)}
-                style={styles.input}
-                placeholder="At least 8 characters"
-              />
-            </label>
+            <div style={styles.autoPasswordNote}>
+              A temporary password is generated automatically from the email address —
+              you&apos;ll see it right after creating the account.
+            </div>
             <label style={styles.label}>
               Role
               <select
@@ -381,6 +398,33 @@ const styles: Record<string, React.CSSProperties> = {
     padding: "10px 14px",
     fontSize: 13,
     marginBottom: 20,
+  },
+  revealBanner: {
+    display: "flex",
+    alignItems: "center",
+    gap: 12,
+    background: "rgba(52,211,153,0.08)",
+    border: "1px solid rgba(52,211,153,0.3)",
+    color: "var(--text-primary)",
+    borderRadius: 8,
+    padding: "10px 14px",
+    fontSize: 13,
+    marginBottom: 20,
+  },
+  code: {
+    background: "var(--navy-950)",
+    border: "1px solid var(--border)",
+    borderRadius: 5,
+    padding: "2px 7px",
+    fontSize: 12.5,
+    fontFamily: "monospace",
+  },
+  revealHint: { color: "var(--text-muted)", fontSize: 12 },
+  autoPasswordNote: {
+    fontSize: 12,
+    color: "var(--text-muted)",
+    lineHeight: 1.5,
+    marginBottom: 14,
   },
   tableWrap: {
     background: "var(--navy-900)",
