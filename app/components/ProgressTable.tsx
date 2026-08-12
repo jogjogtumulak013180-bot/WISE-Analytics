@@ -2,9 +2,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "../lib/supabase";
+import { monthsBetween, periodEndDate, plannedPctForItem } from "../lib/scheduleMath";
 
-interface PowItemRow { item_no: string; description: string; amount: number | null }
+interface PowItemRow { item_no: string; description: string; amount: number | null; qty: number | null; unit: string | null }
 interface ProgressRow { item_no: string; period: string; actual_pct: number | null; actual_cost: number | null }
+interface ItemScheduleRow { item_no: string; start_date: string; start_month_offset: number; end_month_offset: number }
 
 function currentMonth() {
   const d = new Date();
@@ -13,10 +15,21 @@ function currentMonth() {
 function monthLabel(period: string) {
   return new Date(period + "T00:00:00").toLocaleString("en", { month: "short", year: "numeric" });
 }
+const fmtQty = (n: number) => n.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-export default function ProgressTable({ projectId, refresh }: { projectId: string; refresh: () => void }) {
+export default function ProgressTable({
+  projectId,
+  refresh,
+  readOnly = false,
+}: {
+  projectId: string;
+  refresh: () => void;
+  /** View-only mode — hides the input cells and save controls (used for roles without edit rights on this tab). */
+  readOnly?: boolean;
+}) {
   const [items, setItems] = useState<PowItemRow[]>([]);
   const [progress, setProgress] = useState<ProgressRow[]>([]);
+  const [itemSchedule, setItemSchedule] = useState<ItemScheduleRow[]>([]);
   const [loading, setLoading] = useState(true);
 
   const [period, setPeriod] = useState(currentMonth());
@@ -26,14 +39,17 @@ export default function ProgressTable({ projectId, refresh }: { projectId: strin
 
   async function load() {
     setLoading(true);
-    const [itemsRes, progressRes] = await Promise.all([
+    const [itemsRes, progressRes, scheduleRes] = await Promise.all([
       supabase.rpc("pm_pow_items", { p_project_id: projectId }),
       supabase.rpc("pm_progress_actuals", { p_project_id: projectId }),
+      supabase.rpc("pm_item_schedule", { p_project_id: projectId }),
     ]);
     const itemRows = (itemsRes.data ?? []) as PowItemRow[];
     const progRows = (progressRes.data ?? []) as ProgressRow[];
+    const scheduleRows = (scheduleRes.data ?? []) as ItemScheduleRow[];
     setItems(itemRows);
     setProgress(progRows);
+    setItemSchedule(scheduleRows);
 
     // Default the period picker to the most recently reported month, if any.
     if (progRows.length > 0) {
@@ -60,6 +76,31 @@ export default function ProgressTable({ projectId, refresh }: { projectId: strin
     }
     return map;
   }, [progress]);
+
+  // Target Accomplishment: each item's planned quantity as of the selected
+  // reporting period, derived from the S-curve/Gantt schedule (same
+  // cost-weighted position used in Item-level Progress on the S-Curve tab) —
+  // % planned-to-date for that item x its total contract quantity.
+  const scheduleByItem = useMemo(() => {
+    const map: Record<string, { start: number; end: number }> = {};
+    for (const s of itemSchedule) map[s.item_no] = { start: s.start_month_offset, end: s.end_month_offset };
+    return map;
+  }, [itemSchedule]);
+
+  const elapsedMonths = useMemo(() => {
+    const scheduleStart = itemSchedule[0]?.start_date;
+    if (!scheduleStart) return null;
+    return monthsBetween(scheduleStart, periodEndDate(period));
+  }, [itemSchedule, period]);
+
+  function targetAccomplishmentFor(it: PowItemRow): string {
+    const sched = scheduleByItem[it.item_no];
+    if (!sched || elapsedMonths == null) return "—";
+    const plannedPct = plannedPctForItem(elapsedMonths, sched.start, sched.end);
+    if (it.qty == null) return `${plannedPct.toFixed(1)}%`;
+    const targetQty = (plannedPct / 100) * it.qty;
+    return `${fmtQty(targetQty)}${it.unit ? ` ${it.unit}` : ""}`;
+  }
 
   // Whenever the selected period changes, load whatever was already saved for
   // that exact period into the editable cells (blank if nothing saved yet).
@@ -168,9 +209,11 @@ export default function ProgressTable({ projectId, refresh }: { projectId: strin
             Period
             <input type="month" value={period} onChange={(e) => setPeriod(e.target.value)} style={styles.input} />
           </label>
-          <button type="button" onClick={prefillFromLastKnown} style={styles.ghostBtn}>
-            Prefill from last recorded
-          </button>
+          {!readOnly && (
+            <button type="button" onClick={prefillFromLastKnown} style={styles.ghostBtn}>
+              Prefill from last recorded
+            </button>
+          )}
         </div>
       </div>
 
@@ -182,6 +225,7 @@ export default function ProgressTable({ projectId, refresh }: { projectId: strin
               <th style={styles.th}>Description</th>
               <th style={{ ...styles.th, textAlign: "right" }}>Item cost (₱)</th>
               <th style={{ ...styles.th, textAlign: "right" }}>Weight</th>
+              <th style={{ ...styles.th, textAlign: "right" }}>Target Accomplishment</th>
               <th style={{ ...styles.th, textAlign: "right" }}>Last recorded</th>
               <th style={{ ...styles.th, textAlign: "right" }}>Actual % complete</th>
               <th style={{ ...styles.th, textAlign: "right" }}>Actual cost to date (₱, auto)</th>
@@ -201,26 +245,37 @@ export default function ProgressTable({ projectId, refresh }: { projectId: strin
                   </td>
                   <td style={{ ...styles.td, textAlign: "right" }}>{weight}%</td>
                   <td style={{ ...styles.td, textAlign: "right", color: "var(--text-muted)" }}>
+                    {targetAccomplishmentFor(it)}
+                  </td>
+                  <td style={{ ...styles.td, textAlign: "right", color: "var(--text-muted)" }}>
                     {last?.pct != null ? `${last.pct}% (${monthLabel(last.period)})` : "—"}
                   </td>
                   <td style={{ ...styles.td, textAlign: "right" }}>
-                    <input
-                      type="number"
-                      min={0}
-                      max={100}
-                      value={v.pct}
-                      onChange={(e) => setCell(it.item_no, "pct", e.target.value)}
-                      style={styles.cellInput}
-                    />
+                    {readOnly ? (
+                      v.pct !== "" ? `${v.pct}%` : "—"
+                    ) : (
+                      <input
+                        type="number"
+                        min={0}
+                        max={100}
+                        value={v.pct}
+                        onChange={(e) => setCell(it.item_no, "pct", e.target.value)}
+                        style={styles.cellInput}
+                      />
+                    )}
                   </td>
                   <td style={{ ...styles.td, textAlign: "right" }}>
-                    <input
-                      type="number"
-                      min={0}
-                      value={v.cost}
-                      onChange={(e) => setCell(it.item_no, "cost", e.target.value)}
-                      style={styles.cellInput}
-                    />
+                    {readOnly ? (
+                      v.cost !== "" ? Number(v.cost).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—"
+                    ) : (
+                      <input
+                        type="number"
+                        min={0}
+                        value={v.cost}
+                        onChange={(e) => setCell(it.item_no, "cost", e.target.value)}
+                        style={styles.cellInput}
+                      />
+                    )}
                   </td>
                 </tr>
               );
@@ -229,12 +284,14 @@ export default function ProgressTable({ projectId, refresh }: { projectId: strin
         </table>
       </div>
 
-      <div style={styles.footRow}>
-        <button onClick={saveAll} disabled={saving} style={styles.button}>
-          {saving ? "Saving…" : `Save changes for ${monthLabel(period + "-01")}`}
-        </button>
-        {msg && <div style={styles.msg}>{msg}</div>}
-      </div>
+      {!readOnly && (
+        <div style={styles.footRow}>
+          <button onClick={saveAll} disabled={saving} style={styles.button}>
+            {saving ? "Saving…" : `Save changes for ${monthLabel(period + "-01")}`}
+          </button>
+          {msg && <div style={styles.msg}>{msg}</div>}
+        </div>
+      )}
     </div>
   );
 }

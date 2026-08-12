@@ -2,45 +2,75 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
+import { useAuth } from "./AuthGate";
+import { visibleTabsForRole, canEditTab, type ConstructionTabKey } from "../lib/constructionAccess";
 import ProgressTable from "./ProgressTable";
 import ItemProgressTable from "./ItemProgressTable";
+import GanttChart from "./GanttChart";
 import ProgressBilling from "./ProgressBilling";
 import ProjectSummary from "./ProjectSummary";
 import DashboardTab from "./DashboardTab";
 
 interface ScheduleRow { start_date: string; duration_months: number }
 
-const TABS = [
+const TABS: { key: ConstructionTabKey; label: string }[] = [
   { key: "summary", label: "Project Summary" },
+  { key: "contract", label: "Project Contract Information" },
   { key: "accomplishment", label: "Actual Accomplishment" },
-  { key: "scurve", label: "S-Curve" },
   { key: "vo", label: "Variation Orders" },
-  { key: "billing", label: "Progress Billing" },
-] as const;
-type TabKey = (typeof TABS)[number]["key"];
+  { key: "scurve", label: "S-Curve" },
+  { key: "billing", label: "Project Billing" },
+];
+type TabKey = ConstructionTabKey;
 
 export default function ConstructionProjectWorkspace({ projectId }: { projectId: string }) {
+  const { role } = useAuth();
+  const allowed = visibleTabsForRole(role);
+  const visibleTabDefs = TABS.filter((t) => allowed.includes(t.key));
+
   const [tab, setTab] = useState<TabKey>("summary");
   const [refreshTick, setRefreshTick] = useState(0);
   const refresh = () => setRefreshTick((n) => n + 1);
 
+  // Defensive: if the active tab ever isn't one this role can see (e.g. a
+  // role change mid-session), fall back to the first tab it's allowed to
+  // view rather than rendering nothing.
+  const activeTab = allowed.includes(tab) ? tab : visibleTabDefs[0]?.key ?? "summary";
+
   return (
     <div>
       <div style={styles.tabBar}>
-        {TABS.map((t) => (
+        {visibleTabDefs.map((t) => (
           <button
             key={t.key}
             onClick={() => setTab(t.key)}
-            style={{ ...styles.tab, ...(tab === t.key ? styles.tabActive : {}) }}
+            style={{ ...styles.tab, ...(activeTab === t.key ? styles.tabActive : {}) }}
           >
             {t.label}
           </button>
         ))}
       </div>
 
-      {tab === "summary" && <ProjectSummary projectId={projectId} />}
-      {tab === "accomplishment" && <AccomplishmentTab projectId={projectId} refresh={refresh} />}
-      {tab === "scurve" && (
+      {activeTab === "summary" && <ProjectSummary projectId={projectId} />}
+
+      {activeTab === "contract" && (
+        <ContractInfoTab
+          projectId={projectId}
+          refresh={refresh}
+          refreshTick={refreshTick}
+          canEdit={canEditTab(role, "contract")}
+        />
+      )}
+
+      {activeTab === "accomplishment" && (
+        <AccomplishmentTab projectId={projectId} refresh={refresh} canEdit={canEditTab(role, "accomplishment")} />
+      )}
+
+      {activeTab === "vo" && (
+        <VoTab projectId={projectId} refresh={refresh} refreshTick={refreshTick} canEdit={canEditTab(role, "vo")} />
+      )}
+
+      {activeTab === "scurve" && (
         <>
           <DashboardTab
             projectId={projectId}
@@ -48,38 +78,49 @@ export default function ConstructionProjectWorkspace({ projectId }: { projectId:
             item="schedule-gantt-scurve"
             refreshTick={refreshTick}
           />
+          <GanttChart key={refreshTick} projectId={projectId} />
           <ItemProgressTable key={refreshTick} projectId={projectId} />
         </>
       )}
-      {tab === "vo" && (
-        <DashboardTab
-          projectId={projectId}
-          group="project-delivery"
-          item="variation-orders"
-          refreshTick={refreshTick}
-        />
-      )}
-      {tab === "billing" && <ProgressBilling projectId={projectId} />}
+
+      {activeTab === "billing" && <ProgressBilling projectId={projectId} />}
     </div>
   );
 }
 
-function AccomplishmentTab({ projectId, refresh }: { projectId: string; refresh: () => void }) {
+function AccomplishmentTab({
+  projectId,
+  refresh,
+  canEdit,
+}: {
+  projectId: string;
+  refresh: () => void;
+  canEdit: boolean;
+}) {
+  return (
+    <div style={{ marginBottom: 18 }}>
+      <ProgressTable projectId={projectId} refresh={refresh} readOnly={!canEdit} />
+    </div>
+  );
+}
+
+function ContractInfoTab({
+  projectId,
+  refresh,
+  refreshTick,
+  canEdit,
+}: {
+  projectId: string;
+  refresh: () => void;
+  refreshTick: number;
+  canEdit: boolean;
+}) {
   const [schedule, setSchedule] = useState<ScheduleRow | null>(null);
 
   const [startDate, setStartDate] = useState("");
   const [duration, setDuration] = useState("5");
   const [scheduleMsg, setScheduleMsg] = useState<string | null>(null);
   const [scheduleBusy, setScheduleBusy] = useState(false);
-
-  const [logVo, setLogVo] = useState(false);
-  const [voNo, setVoNo] = useState("");
-  const [voDate, setVoDate] = useState("");
-  const [voDesc, setVoDesc] = useState("");
-  const [voAmount, setVoAmount] = useState("");
-  const [voTimeExt, setVoTimeExt] = useState("");
-  const [voMsg, setVoMsg] = useState<string | null>(null);
-  const [voBusy, setVoBusy] = useState(false);
 
   useEffect(() => {
     supabase
@@ -109,11 +150,93 @@ function AccomplishmentTab({ projectId, refresh }: { projectId: string; refresh:
     if (error) {
       setScheduleMsg(`Error: ${error.message}`);
     } else {
-      setScheduleMsg("Saved. The planned S-curve is derived from the POW using this start date and duration.");
+      setScheduleMsg("Saved. The planned S-curve and Gantt chart are derived from the POW using this start date and duration.");
       setSchedule({ start_date: startDate, duration_months: Number(duration) });
       refresh();
     }
   }
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 16, marginBottom: 18 }}>
+      <div style={styles.card}>
+        <div style={styles.cardTitle}>Schedule baseline</div>
+        <p style={styles.p}>
+          Set once (or update if the contract duration changes). The planned
+          S-curve and Gantt chart are derived entirely from the POW&apos;s
+          cost-weighted item sequence — no other input needed.
+        </p>
+        {canEdit ? (
+          <>
+            <div style={styles.row}>
+              <label style={styles.label}>
+                Start date
+                <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} style={styles.input} />
+              </label>
+              <label style={styles.label}>
+                Duration (months)
+                <input
+                  type="number"
+                  min={0.5}
+                  step={0.5}
+                  value={duration}
+                  onChange={(e) => setDuration(e.target.value)}
+                  style={styles.input}
+                />
+              </label>
+            </div>
+            <button onClick={saveSchedule} disabled={scheduleBusy || !startDate} style={styles.button}>
+              {schedule ? "Update schedule" : "Set schedule"}
+            </button>
+            {scheduleMsg && <div style={styles.msg}>{scheduleMsg}</div>}
+          </>
+        ) : schedule ? (
+          <div style={styles.row}>
+            <div style={{ flex: 1 }}>
+              <div style={styles.readLabel}>Start date</div>
+              <div style={styles.readValue}>{schedule.start_date}</div>
+            </div>
+            <div style={{ flex: 1 }}>
+              <div style={styles.readLabel}>Duration</div>
+              <div style={styles.readValue}>{schedule.duration_months} months</div>
+            </div>
+          </div>
+        ) : (
+          <div style={styles.msg}>No schedule baseline set yet.</div>
+        )}
+      </div>
+
+      <div>
+        <div style={styles.scurveTitle}>Contract summary</div>
+        <DashboardTab
+          projectId={projectId}
+          group="project-delivery"
+          item="contract-management"
+          refreshTick={refreshTick}
+        />
+      </div>
+    </div>
+  );
+}
+
+function VoTab({
+  projectId,
+  refresh,
+  refreshTick,
+  canEdit,
+}: {
+  projectId: string;
+  refresh: () => void;
+  refreshTick: number;
+  canEdit: boolean;
+}) {
+  const [logVo, setLogVo] = useState(false);
+  const [voNo, setVoNo] = useState("");
+  const [voDate, setVoDate] = useState("");
+  const [voDesc, setVoDesc] = useState("");
+  const [voAmount, setVoAmount] = useState("");
+  const [voTimeExt, setVoTimeExt] = useState("");
+  const [voMsg, setVoMsg] = useState<string | null>(null);
+  const [voBusy, setVoBusy] = useState(false);
 
   async function saveVo() {
     if (!voNo || !voDate || !voAmount) return;
@@ -145,42 +268,11 @@ function AccomplishmentTab({ projectId, refresh }: { projectId: string; refresh:
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16, marginBottom: 18 }}>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
-        <div style={styles.card}>
-          <div style={styles.cardTitle}>Schedule baseline</div>
-          <p style={styles.p}>
-            Set once (or update if the contract duration changes). The planned
-            S-curve is derived entirely from the POW&apos;s cost-weighted item
-            sequence — no other input needed.
-          </p>
-          <div style={styles.row}>
-            <label style={styles.label}>
-              Start date
-              <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} style={styles.input} />
-            </label>
-            <label style={styles.label}>
-              Duration (months)
-              <input
-                type="number"
-                min={0.5}
-                step={0.5}
-                value={duration}
-                onChange={(e) => setDuration(e.target.value)}
-                style={styles.input}
-              />
-            </label>
-          </div>
-          <button onClick={saveSchedule} disabled={scheduleBusy || !startDate} style={styles.button}>
-            {schedule ? "Update schedule" : "Set schedule"}
-          </button>
-          {scheduleMsg && <div style={styles.msg}>{scheduleMsg}</div>}
-        </div>
-
+      {canEdit && (
         <div style={styles.card}>
           <div style={styles.cardTitle}>Variation order</div>
           <p style={styles.p}>
-            Optional — log a VO independently of the progress table below.
-            It will show up on the Variation Orders tab.
+            Log a new variation order — it will show up in the table below.
           </p>
           <label style={{ ...styles.label, flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 10 }}>
             <input type="checkbox" checked={logVo} onChange={(e) => setLogVo(e.target.checked)} />
@@ -219,15 +311,20 @@ function AccomplishmentTab({ projectId, refresh }: { projectId: string; refresh:
           )}
           {voMsg && <div style={styles.msg}>{voMsg}</div>}
         </div>
-      </div>
+      )}
 
-      <ProgressTable projectId={projectId} refresh={refresh} />
+      <DashboardTab
+        projectId={projectId}
+        group="project-delivery"
+        item="variation-orders"
+        refreshTick={refreshTick}
+      />
     </div>
   );
 }
 
 const styles: Record<string, React.CSSProperties> = {
-  tabBar: { display: "flex", gap: 4, marginBottom: 20, borderBottom: "1px solid var(--border)" },
+  tabBar: { display: "flex", gap: 4, marginBottom: 20, borderBottom: "1px solid var(--border)", flexWrap: "wrap" },
   tab: {
     background: "transparent",
     border: "none",
@@ -252,6 +349,8 @@ const styles: Record<string, React.CSSProperties> = {
   p: { fontSize: 12, color: "var(--text-secondary)", margin: "0 0 12px", lineHeight: 1.5 },
   row: { display: "flex", gap: 12, marginBottom: 10 },
   label: { display: "flex", flexDirection: "column", gap: 4, fontSize: 11, fontWeight: 700, color: "var(--text-muted)", flex: 1 },
+  readLabel: { fontSize: 11, fontWeight: 700, color: "var(--text-muted)", marginBottom: 4, textTransform: "uppercase", letterSpacing: 0.5 },
+  readValue: { fontSize: 13.5, color: "var(--text-primary)" },
   input: {
     background: "var(--navy-950)",
     color: "var(--text-primary)",
@@ -272,4 +371,5 @@ const styles: Record<string, React.CSSProperties> = {
     cursor: "pointer",
   },
   msg: { marginTop: 10, fontSize: 12, color: "var(--text-secondary)" },
+  scurveTitle: { fontSize: 13, fontWeight: 700, marginBottom: 10, color: "var(--text-primary)" },
 };
