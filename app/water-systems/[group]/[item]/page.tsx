@@ -4,7 +4,6 @@ import CapabilityDashboard from "../../../components/CapabilityDashboard";
 import { findCapability } from "../../../lib/waterSystems";
 import GisDesigner from "../../../components/GisDesigner";
 import AnalyticsPanel from "../../../components/AnalyticsPanel";
-import WaterSystemDashboard from "../../../components/WaterSystemDashboard";
 
 export default function WaterSystemsDashboard({
   params,
@@ -18,8 +17,6 @@ export default function WaterSystemsDashboard({
   let content: React.ReactNode = undefined;
   if (item.slug === "interactive-gis-map") {
     content = <GisDesigner />;
-  } else if (item.slug === "operations-dashboard") {
-    content = <WaterSystemDashboard />;
   } else if (group.slug === "operations-monitoring") {
     content = (
       <Suspense>
