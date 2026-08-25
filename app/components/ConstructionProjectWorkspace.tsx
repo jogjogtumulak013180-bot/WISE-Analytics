@@ -7,6 +7,7 @@ import { visibleTabsForRole, canEditTab, type ConstructionTabKey } from "../lib/
 import ProgressTable from "./ProgressTable";
 import ItemProgressTable from "./ItemProgressTable";
 import GanttChart from "./GanttChart";
+import ProjectSCurve from "./ProjectSCurve";
 import ProgressBilling from "./ProgressBilling";
 import ProjectSummary from "./ProjectSummary";
 import DashboardTab from "./DashboardTab";
@@ -72,12 +73,7 @@ export default function ConstructionProjectWorkspace({ projectId }: { projectId:
 
       {activeTab === "scurve" && (
         <>
-          <DashboardTab
-            projectId={projectId}
-            group="schedule-cost-control"
-            item="schedule-gantt-scurve"
-            refreshTick={refreshTick}
-          />
+          <ProjectSCurve projectId={projectId} refreshTick={refreshTick} />
           <GanttChart key={refreshTick} projectId={projectId} />
           <ItemProgressTable key={refreshTick} projectId={projectId} />
         </>

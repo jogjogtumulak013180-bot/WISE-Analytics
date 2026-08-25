@@ -15,9 +15,9 @@ interface ItemScheduleRow {
 }
 interface ProgressRow { item_no: string; period: string; actual_pct: number | null }
 
-const ROW_H = 24;
-const LABEL_W = 210;
-const CHART_W = 560;
+const ROW_H = 26;
+const LABEL_W = 260;
+const CHART_W = 900;
 const TOP_PAD = 26;
 
 export default function GanttChart({ projectId }: { projectId: string }) {
@@ -81,11 +81,14 @@ export default function GanttChart({ projectId }: { projectId: string }) {
         dashed line marks today.
       </p>
       <div style={{ overflowX: "auto" }}>
-        <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: "auto", minWidth: 560 }}>
+        <svg
+          viewBox={`0 0 ${W} ${H}`}
+          style={{ display: "block", width: "100%", maxWidth: 1360, height: "auto", minWidth: 820 }}
+        >
           {monthTicks.map((m) => (
             <g key={m}>
               <line x1={xForMonth(m)} x2={xForMonth(m)} y1={TOP_PAD - 4} y2={H - 6} stroke="rgba(148,163,184,.12)" />
-              <text x={xForMonth(m)} y={TOP_PAD - 10} fontSize={9} fill="#94a3b8" textAnchor="middle">
+              <text x={xForMonth(m)} y={TOP_PAD - 10} fontSize={10} fill="#94a3b8" textAnchor="middle">
                 M{m}
               </text>
             </g>
@@ -109,10 +112,10 @@ export default function GanttChart({ projectId }: { projectId: string }) {
             const actualPct = lastActualByItem[r.item_no] ?? 0;
             const filledW = barW * (Math.min(actualPct, 100) / 100);
             const label =
-              r.description.length > 24 ? `${r.description.slice(0, 24)}…` : r.description;
+              r.description.length > 34 ? `${r.description.slice(0, 34)}…` : r.description;
             return (
               <g key={r.item_no}>
-                <text x={4} y={y + ROW_H / 2 + 4} fontSize={10.5} fill="#e2e8f0">
+                <text x={4} y={y + ROW_H / 2 + 4} fontSize={10} fill="#e2e8f0">
                   {r.item_no} {label}
                 </text>
                 <rect
