@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "../lib/supabase";
-import DashboardTab from "./DashboardTab";
+import ProjectSCurve from "./ProjectSCurve";
 
 interface ProjectKpis {
   project_id: string;
@@ -217,7 +217,7 @@ export default function ProjectSummary({ projectId }: { projectId: string }) {
 
       <div>
         <div style={styles.scurveTitle}>S-Curve</div>
-        <DashboardTab projectId={projectId} group="schedule-cost-control" item="schedule-gantt-scurve" refreshTick={0} />
+        <ProjectSCurve projectId={projectId} refreshTick={0} />
       </div>
     </div>
   );

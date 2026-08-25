@@ -195,9 +195,9 @@ export function DashboardSections({ payload, loading }: { payload: Payload | nul
 }
 
 function Chart({ kind, series }: { kind: "line" | "bar"; series: Series[] }) {
-  const W = 760;
-  const H = 260;
-  const PAD = { l: 56, r: 12, t: 12, b: 28 };
+  const W = 900;
+  const H = 360;
+  const PAD = { l: 60, r: 20, t: 24, b: 40 };
 
   const { xs, maxY } = useMemo(() => {
     const xset: string[] = [];
@@ -218,8 +218,35 @@ function Chart({ kind, series }: { kind: "line" | "bar"; series: Series[] }) {
 
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(maxY * f));
 
+  const smoothLinePath = (line: Series) => {
+    const coords = line.points.map((point) => ({
+      x: x(xs.indexOf(point.x)),
+      y: y(point.y),
+    }));
+    if (coords.length === 0) return "";
+    if (coords.length === 1) return `M ${coords[0].x} ${coords[0].y}`;
+
+    let path = `M ${coords[0].x} ${coords[0].y}`;
+    for (let i = 1; i < coords.length - 1; i += 1) {
+      const current = coords[i];
+      const next = coords[i + 1];
+      const midX = (current.x + next.x) / 2;
+      const midY = (current.y + next.y) / 2;
+      path += ` Q ${current.x} ${current.y} ${midX} ${midY}`;
+    }
+    const last = coords[coords.length - 1];
+    path += ` T ${last.x} ${last.y}`;
+    return path;
+  };
+
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: "auto" }}>
+    <svg
+      viewBox={`0 0 ${W} ${H}`}
+      preserveAspectRatio="xMidYMid meet"
+      role="img"
+      aria-label="Projected and actual cumulative progress S-Curve"
+      style={{ display: "block", width: "100%", height: "auto", minHeight: 340 }}
+    >
       {ticks.map((t, i) => (
         <g key={i}>
           <line x1={PAD.l} x2={W - PAD.r} y1={y(t)} y2={y(t)} stroke="rgba(148,163,184,.15)" />
@@ -259,23 +286,22 @@ function Chart({ kind, series }: { kind: "line" | "bar"; series: Series[] }) {
             });
           })
         : series.map((s, si) => {
-            const pts = s.points
-              .map((p) => `${x(xs.indexOf(p.x))},${y(p.y)}`)
-              .join(" ");
             return (
               <g key={s.name}>
-                <polyline
-                  points={pts}
+                <path
+                  d={smoothLinePath(s)}
                   fill="none"
                   stroke={PALETTE[si % PALETTE.length]}
-                  strokeWidth={2}
+                  strokeWidth={3}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
                 />
                 {s.points.map((p) => (
                   <circle
                     key={p.x}
                     cx={x(xs.indexOf(p.x))}
                     cy={y(p.y)}
-                    r={2.6}
+                    r={3.4}
                     fill={PALETTE[si % PALETTE.length]}
                   />
                 ))}
