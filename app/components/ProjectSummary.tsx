@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "../lib/supabase";
-import DashboardTab from "./DashboardTab";
+import ProjectSCurve from "./ProjectSCurve";
 
 interface ProjectKpis {
   project_id: string;
@@ -19,6 +19,18 @@ interface ProjectKpis {
   cpi: number | null;
   sv: number | null;
   cv: number | null;
+}
+
+interface SCurvePoint {
+  period: string;
+  planned_cum_pct: number | null;
+  actual_cum_pct: number | null;
+}
+
+interface SummaryProgress {
+  period: string;
+  plannedPct: number | null;
+  actualPct: number | null;
 }
 
 interface SummaryContent {
@@ -131,15 +143,47 @@ function buildSummary(params: {
 
 export default function ProjectSummary({ projectId }: { projectId: string }) {
   const [kpis, setKpis] = useState<ProjectKpis | null>(null);
+  const [progress, setProgress] = useState<SummaryProgress | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let active = true;
     setLoading(true);
-    supabase.rpc("pm_project_kpis", { p_project_id: projectId }).then(({ data }) => {
-      const row = ((data ?? [])[0] as ProjectKpis) ?? null;
+    Promise.all([
+      supabase.rpc("pm_project_kpis", { p_project_id: projectId }),
+      supabase.rpc("pm_scurve", { p_project_id: projectId }),
+    ]).then(([kpiResult, scurveResult]) => {
+      if (!active) return;
+
+      const row = ((kpiResult.data ?? [])[0] as ProjectKpis) ?? null;
+      const points = (scurveResult.data ?? []) as SCurvePoint[];
+      const today = new Date().toISOString().slice(0, 10);
+      const currentPoint = [...points]
+        .reverse()
+        .find((point) => point.period <= today) ?? null;
+
       setKpis(row);
+      setProgress(
+        currentPoint
+          ? {
+              period: currentPoint.period,
+              plannedPct:
+                currentPoint.planned_cum_pct == null
+                  ? null
+                  : Number(currentPoint.planned_cum_pct),
+              actualPct:
+                currentPoint.actual_cum_pct == null
+                  ? null
+                  : Number(currentPoint.actual_cum_pct),
+            }
+          : null
+      );
       setLoading(false);
     });
+
+    return () => {
+      active = false;
+    };
   }, [projectId]);
 
   const daysRemaining = useMemo(() => {
@@ -149,9 +193,18 @@ export default function ProjectSummary({ projectId }: { projectId: string }) {
     return Math.ceil((end.getTime() - now.getTime()) / 86400000);
   }, [kpis]);
 
-  const pctVariance = kpis?.pct_variance != null ? Number(kpis.pct_variance) : null;
-  const actualPct = kpis?.actual_cum_pct != null ? Number(kpis.actual_cum_pct) : null;
-  const plannedPct = kpis?.planned_cum_pct != null ? Number(kpis.planned_cum_pct) : null;
+  const actualPct =
+    progress?.actualPct ??
+    (kpis?.actual_cum_pct != null ? Number(kpis.actual_cum_pct) : null);
+  const plannedPct =
+    progress?.plannedPct ??
+    (kpis?.planned_cum_pct != null ? Number(kpis.planned_cum_pct) : null);
+  const pctVariance =
+    actualPct != null && plannedPct != null
+      ? actualPct - plannedPct
+      : kpis?.pct_variance != null
+        ? Number(kpis.pct_variance)
+        : null;
   const cpi = kpis?.cpi != null ? Number(kpis.cpi) : null;
   const cv = kpis?.cv != null ? Number(kpis.cv) : null;
 
@@ -217,7 +270,7 @@ export default function ProjectSummary({ projectId }: { projectId: string }) {
 
       <div>
         <div style={styles.scurveTitle}>S-Curve</div>
-        <DashboardTab projectId={projectId} group="schedule-cost-control" item="schedule-gantt-scurve" refreshTick={0} />
+        <ProjectSCurve projectId={projectId} refreshTick={0} />
       </div>
     </div>
   );

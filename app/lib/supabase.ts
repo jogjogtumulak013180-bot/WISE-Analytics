@@ -17,6 +17,28 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   },
 });
 
+/**
+ * A Supabase client that acts as a specific signed-in user, built from that
+ * user's access token. Needed on the server (API routes), where the shared
+ * `supabase` client above has no session attached — every pm_ and core_ RPC
+ * calls require_authenticated(), which raises 'Not authenticated' when
+ * auth.uid() is null. Route handlers take the caller's bearer token and pass
+ * a client made here into the analytics modules so the same RLS/auth rules
+ * that apply in the browser apply server-side too.
+ */
+export function createAuthedClient(accessToken: string) {
+  return createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+    global: {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }),
+    },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+/** Shape shared by the module-level client and per-request authed clients. */
+export type SupabaseLike = typeof supabase;
+
 export type ProjectCategory =
   | "Construction Management"
   | "Local Development Planning"

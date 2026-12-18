@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
-import { monthsBetween, todayIso } from "../lib/scheduleMath";
+import { monthsBetween, plannedPctForItem, todayIso } from "../lib/scheduleMath";
 
 interface ItemScheduleRow {
   item_no: string;
@@ -14,11 +14,6 @@ interface ItemScheduleRow {
   end_month_offset: number;
 }
 interface ProgressRow { item_no: string; period: string; actual_pct: number | null }
-
-const ROW_H = 24;
-const LABEL_W = 210;
-const CHART_W = 560;
-const TOP_PAD = 26;
 
 export default function GanttChart({ projectId }: { projectId: string }) {
   const [rows, setRows] = useState<ItemScheduleRow[]>([]);
@@ -50,6 +45,7 @@ export default function GanttChart({ projectId }: { projectId: string }) {
   if (loading) return <div style={styles.msg}>Loading Gantt chart…</div>;
   if (rows.length === 0) return null;
 
+  // Latest recorded actual % per item.
   const lastActualByItem: Record<string, number> = {};
   const lastPeriodByItem: Record<string, string> = {};
   for (const p of progress) {
@@ -59,78 +55,144 @@ export default function GanttChart({ projectId }: { projectId: string }) {
       lastActualByItem[p.item_no] = p.actual_pct;
     }
   }
+  const hasAnyActual = Object.keys(lastActualByItem).length > 0;
 
   const duration = Math.max(rows[0].duration_months, 0.1);
   const startDate = rows[0].start_date;
-  const todayOffset = monthsBetween(startDate, todayIso());
+  const elapsed = monthsBetween(startDate, todayIso());
+  const todayLeftPct = Math.max(0, Math.min(100, (elapsed / duration) * 100));
 
-  const H = TOP_PAD + rows.length * ROW_H + 10;
-  const W = LABEL_W + CHART_W + 12;
-
-  const xForMonth = (m: number) => LABEL_W + Math.max(0, Math.min(m, duration)) * (CHART_W / duration);
   const monthTicks = Array.from({ length: Math.ceil(duration) + 1 }, (_, i) => i);
 
   return (
     <div style={styles.card}>
-      <div style={styles.cardTitle}>Gantt Chart — Planned Schedule by Item</div>
+      <div style={styles.cardTitle}>Gantt Chart — Planned vs. Actual by Item</div>
       <p style={styles.p}>
-        Each bar spans a POW item&apos;s planned start-to-finish window within
-        the overall contract duration — derived from the same cost-weighted
-        schedule as the S-curve above, no separate input needed. The filled
-        portion shows that item&apos;s latest recorded actual % complete; the
-        dashed line marks today.
+        The upper bar of each row is the item&apos;s planned start-to-finish
+        window within the contract duration, derived from the same cost-weighted
+        schedule as the S-curve. The lower bar is actual progress recorded on the
+        Actual Accomplishment tab, drawn against the same window so slippage is
+        visible per item. The dashed line marks today.
       </p>
+
+      <div style={styles.legend}>
+        <span style={styles.legendItem}>
+          <span style={{ ...styles.swatch, background: "rgba(45,212,191,.22)", border: "1px solid rgba(45,212,191,.55)" }} />
+          Planned
+        </span>
+        <span style={styles.legendItem}>
+          <span style={{ ...styles.swatch, background: "#2dd4bf" }} />
+          Actual
+        </span>
+        <span style={styles.legendItem}>
+          <span style={{ ...styles.swatch, background: "transparent", borderLeft: "2px dashed #f59e0b", width: 0 }} />
+          Today
+        </span>
+      </div>
+
+      {!hasAnyActual && (
+        <div style={styles.emptyNote}>
+          No actual accomplishment recorded yet — actual bars appear once
+          progress is entered on the Actual Accomplishment tab.
+        </div>
+      )}
+
       <div style={{ overflowX: "auto" }}>
-        <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: "auto", minWidth: 560 }}>
-          {monthTicks.map((m) => (
-            <g key={m}>
-              <line x1={xForMonth(m)} x2={xForMonth(m)} y1={TOP_PAD - 4} y2={H - 6} stroke="rgba(148,163,184,.12)" />
-              <text x={xForMonth(m)} y={TOP_PAD - 10} fontSize={9} fill="#94a3b8" textAnchor="middle">
-                M{m}
-              </text>
-            </g>
-          ))}
-          {todayOffset >= 0 && todayOffset <= duration && (
-            <line
-              x1={xForMonth(todayOffset)}
-              x2={xForMonth(todayOffset)}
-              y1={TOP_PAD - 4}
-              y2={H - 6}
-              stroke="#f59e0b"
-              strokeWidth={1.5}
-              strokeDasharray="4 3"
-            />
-          )}
-          {rows.map((r, i) => {
-            const y = TOP_PAD + i * ROW_H;
-            const barX = xForMonth(r.start_month_offset);
-            const barEndX = xForMonth(r.end_month_offset);
-            const barW = Math.max(2, barEndX - barX);
-            const actualPct = lastActualByItem[r.item_no] ?? 0;
-            const filledW = barW * (Math.min(actualPct, 100) / 100);
-            const label =
-              r.description.length > 24 ? `${r.description.slice(0, 24)}…` : r.description;
+        <div style={{ minWidth: 620 }}>
+          {/* Month scale */}
+          <div style={styles.row}>
+            <div style={styles.labelCol} />
+            <div style={{ ...styles.trackCol, height: 18 }}>
+              {monthTicks.map((m) => (
+                <div
+                  key={m}
+                  style={{
+                    position: "absolute",
+                    left: `${(m / duration) * 100}%`,
+                    transform: "translateX(-50%)",
+                    fontSize: 10.5,
+                    color: "var(--text-muted)",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  M{m}
+                </div>
+              ))}
+            </div>
+            <div style={styles.pctCol} />
+          </div>
+
+          {rows.map((r) => {
+            const leftPct = (r.start_month_offset / duration) * 100;
+            const widthPct = Math.max(0.6, ((r.end_month_offset - r.start_month_offset) / duration) * 100);
+            const actualPct = lastActualByItem[r.item_no];
+            const plannedToDate = plannedPctForItem(elapsed, r.start_month_offset, r.end_month_offset);
+            const behind = actualPct != null && actualPct + 0.05 < plannedToDate;
             return (
-              <g key={r.item_no}>
-                <text x={4} y={y + ROW_H / 2 + 4} fontSize={10.5} fill="#e2e8f0">
-                  {r.item_no} {label}
-                </text>
-                <rect
-                  x={barX}
-                  y={y + 5}
-                  width={barW}
-                  height={ROW_H - 12}
-                  rx={3}
-                  fill="rgba(45,212,191,0.18)"
-                  stroke="rgba(45,212,191,0.4)"
-                />
-                {filledW > 0 && (
-                  <rect x={barX} y={y + 5} width={filledW} height={ROW_H - 12} rx={3} fill="#2dd4bf" />
-                )}
-              </g>
+              <div key={r.item_no} style={styles.row}>
+                <div style={styles.labelCol} title={`${r.item_no} ${r.description}`}>
+                  <span style={styles.itemNo}>{r.item_no}</span> {r.description}
+                </div>
+
+                <div style={styles.trackCol}>
+                  {monthTicks.map((m) => (
+                    <div
+                      key={m}
+                      style={{
+                        position: "absolute",
+                        left: `${(m / duration) * 100}%`,
+                        top: 0,
+                        bottom: 0,
+                        borderLeft: "1px solid rgba(148,163,184,.10)",
+                      }}
+                    />
+                  ))}
+                  <div
+                    style={{
+                      position: "absolute",
+                      left: `${todayLeftPct}%`,
+                      top: 0,
+                      bottom: 0,
+                      borderLeft: "2px dashed #f59e0b",
+                    }}
+                  />
+                  {/* Planned bar */}
+                  <div
+                    style={{
+                      position: "absolute",
+                      left: `${leftPct}%`,
+                      width: `${widthPct}%`,
+                      top: 6,
+                      height: 9,
+                      borderRadius: 3,
+                      background: "rgba(45,212,191,.22)",
+                      border: "1px solid rgba(45,212,191,.55)",
+                      boxSizing: "border-box",
+                    }}
+                  />
+                  {/* Actual bar */}
+                  {actualPct != null && actualPct > 0 && (
+                    <div
+                      style={{
+                        position: "absolute",
+                        left: `${leftPct}%`,
+                        width: `${(widthPct * Math.min(actualPct, 100)) / 100}%`,
+                        top: 19,
+                        height: 9,
+                        borderRadius: 3,
+                        background: behind ? "#f87171" : "#2dd4bf",
+                      }}
+                    />
+                  )}
+                </div>
+
+                <div style={{ ...styles.pctCol, color: actualPct == null ? "var(--text-muted)" : behind ? "#f87171" : "var(--teal-400)" }}>
+                  {actualPct != null ? `${actualPct.toFixed(0)}%` : "—"}
+                </div>
+              </div>
             );
           })}
-        </svg>
+        </div>
       </div>
     </div>
   );
@@ -146,5 +208,32 @@ const styles: Record<string, React.CSSProperties> = {
   },
   cardTitle: { fontSize: 13, fontWeight: 700, marginBottom: 8 },
   p: { fontSize: 12, color: "var(--text-secondary)", margin: "0 0 12px", lineHeight: 1.5, maxWidth: 640 },
+  legend: { display: "flex", gap: 16, alignItems: "center", fontSize: 11.5, color: "var(--text-secondary)", marginBottom: 12 },
+  legendItem: { display: "flex", alignItems: "center", gap: 6 },
+  swatch: { display: "inline-block", width: 14, height: 9, borderRadius: 2 },
+  emptyNote: {
+    fontSize: 12,
+    color: "var(--text-secondary)",
+    background: "var(--navy-950)",
+    border: "1px solid var(--border)",
+    borderRadius: 8,
+    padding: "8px 12px",
+    marginBottom: 12,
+  },
+  row: { display: "flex", alignItems: "stretch", gap: 10 },
+  labelCol: {
+    width: 230,
+    flexShrink: 0,
+    fontSize: 12.5,
+    color: "var(--text-primary)",
+    paddingTop: 6,
+    paddingBottom: 6,
+    whiteSpace: "nowrap",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+  },
+  itemNo: { color: "var(--text-muted)", marginRight: 4 },
+  trackCol: { position: "relative", flex: 1, minHeight: 34 },
+  pctCol: { width: 44, flexShrink: 0, fontSize: 12, textAlign: "right", paddingTop: 6 },
   msg: { fontSize: 12, color: "var(--text-secondary)" },
 };

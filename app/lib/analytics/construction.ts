@@ -4,7 +4,7 @@
 // core_pm/derived_pm/analytics_pm are not PostgREST-exposed schemas, so the app
 // never queries them with supabase.from(); it always goes through an RPC).
 
-import { supabase } from "../supabase";
+import { supabase, type SupabaseLike } from "../supabase";
 import type { Kpi, Series, DashboardPayload } from "./waterOps";
 
 export type { Kpi, Series, DashboardPayload };
@@ -51,8 +51,8 @@ interface ProjectKpis {
   safety_manhours_lost: number | null; open_punch_items: number | null; total_punch_items: number | null;
 }
 
-async function rpc<T>(fn: string, projectId: string): Promise<T[]> {
-  const { data, error } = await supabase.rpc(fn, { p_project_id: projectId });
+async function rpc<T>(fn: string, projectId: string, db: SupabaseLike): Promise<T[]> {
+  const { data, error } = await db.rpc(fn, { p_project_id: projectId });
   if (error) return [];
   return (data ?? []) as T[];
 }
@@ -71,14 +71,18 @@ const NO_SCHEDULE_NOTE =
 const NO_POW_NOTE =
   "No Program of Works imported yet — upload the POW/BOQ/DUPA workbook for this project.";
 
-export async function computeConstruction(itemSlug: string, projectId: string): Promise<DashboardPayload> {
+export async function computeConstruction(
+  itemSlug: string,
+  projectId: string,
+  db: SupabaseLike = supabase
+): Promise<DashboardPayload> {
   switch (itemSlug) {
     case "schedule-gantt-scurve": {
       const [scurve, schedule, pow, kpisRows] = await Promise.all([
-        rpc<ScurvePoint>("pm_scurve", projectId),
-        rpc<ProjectSchedule>("pm_schedule", projectId),
-        rpc<PowItem>("pm_pow_items", projectId),
-        rpc<ProjectKpis>("pm_project_kpis", projectId),
+        rpc<ScurvePoint>("pm_scurve", projectId, db),
+        rpc<ProjectSchedule>("pm_schedule", projectId, db),
+        rpc<PowItem>("pm_pow_items", projectId, db),
+        rpc<ProjectKpis>("pm_project_kpis", projectId, db),
       ]);
       if (schedule.length === 0) return { kpis: [], note: NO_SCHEDULE_NOTE };
       if (pow.length === 0) return { kpis: [], note: NO_POW_NOTE };
@@ -157,10 +161,10 @@ export async function computeConstruction(itemSlug: string, projectId: string): 
 
     case "cost-budget-monitoring": {
       const [evm, byDivision, byResource, kpis] = await Promise.all([
-        rpc<EvmRow>("pm_evm", projectId),
-        rpc<CostByDivision>("pm_cost_by_division", projectId),
-        rpc<CostByResource>("pm_cost_by_resource", projectId),
-        rpc<ProjectKpis>("pm_project_kpis", projectId),
+        rpc<EvmRow>("pm_evm", projectId, db),
+        rpc<CostByDivision>("pm_cost_by_division", projectId, db),
+        rpc<CostByResource>("pm_cost_by_resource", projectId, db),
+        rpc<ProjectKpis>("pm_project_kpis", projectId, db),
       ]);
       if (byDivision.length === 0) return { kpis: [], note: NO_POW_NOTE };
       const k = kpis[0];
@@ -196,8 +200,8 @@ export async function computeConstruction(itemSlug: string, projectId: string): 
 
     case "project-monitoring": {
       const [kpis, scurve] = await Promise.all([
-        rpc<ProjectKpis>("pm_project_kpis", projectId),
-        rpc<ScurvePoint>("pm_scurve", projectId),
+        rpc<ProjectKpis>("pm_project_kpis", projectId, db),
+        rpc<ScurvePoint>("pm_scurve", projectId, db),
       ]);
       if (kpis.length === 0) return { kpis: [], note: NO_SCHEDULE_NOTE };
       const k = kpis[0];
@@ -227,8 +231,8 @@ export async function computeConstruction(itemSlug: string, projectId: string): 
 
     case "variation-orders": {
       const [vos, summary] = await Promise.all([
-        rpc<VoRow>("pm_variation_orders", projectId),
-        rpc<VoSummary>("pm_vo_summary", projectId),
+        rpc<VoRow>("pm_variation_orders", projectId, db),
+        rpc<VoSummary>("pm_vo_summary", projectId, db),
       ]);
       const s = summary[0];
       if (!s) return { kpis: [], note: NO_POW_NOTE };
@@ -251,9 +255,9 @@ export async function computeConstruction(itemSlug: string, projectId: string): 
 
     case "contract-management": {
       const [pow, schedule, kpis] = await Promise.all([
-        rpc<PowItem>("pm_pow_items", projectId),
-        rpc<ProjectSchedule>("pm_schedule", projectId),
-        rpc<ProjectKpis>("pm_project_kpis", projectId),
+        rpc<PowItem>("pm_pow_items", projectId, db),
+        rpc<ProjectSchedule>("pm_schedule", projectId, db),
+        rpc<ProjectKpis>("pm_project_kpis", projectId, db),
       ]);
       if (pow.length === 0) return { kpis: [], note: NO_POW_NOTE };
       const totalAmount = pow.reduce((s, r) => s + (r.amount ?? 0), 0);
@@ -275,8 +279,8 @@ export async function computeConstruction(itemSlug: string, projectId: string): 
 
     case "quality-control": {
       const [tests, summary] = await Promise.all([
-        rpc<QualityTest>("pm_quality_tests", projectId),
-        rpc<QualitySummary>("pm_quality_summary", projectId),
+        rpc<QualityTest>("pm_quality_tests", projectId, db),
+        rpc<QualitySummary>("pm_quality_summary", projectId, db),
       ]);
       const s = summary[0];
       if (!s || tests.length === 0) return { kpis: [], note: "No quality tests logged (QualityTests sheet)." };
@@ -296,8 +300,8 @@ export async function computeConstruction(itemSlug: string, projectId: string): 
 
     case "safety-monitoring": {
       const [logs, summary] = await Promise.all([
-        rpc<SafetyLog>("pm_safety_logs", projectId),
-        rpc<SafetySummary>("pm_safety_summary", projectId),
+        rpc<SafetyLog>("pm_safety_logs", projectId, db),
+        rpc<SafetySummary>("pm_safety_summary", projectId, db),
       ]);
       const s = summary[0];
       if (!s || logs.length === 0) return { kpis: [], note: "No safety log entries yet (SafetyLog sheet)." };
@@ -318,8 +322,8 @@ export async function computeConstruction(itemSlug: string, projectId: string): 
 
     case "punch-list-deficiency-tracking": {
       const [items, summary] = await Promise.all([
-        rpc<PunchItem>("pm_punch_list", projectId),
-        rpc<PunchSummary>("pm_punch_summary", projectId),
+        rpc<PunchItem>("pm_punch_list", projectId, db),
+        rpc<PunchSummary>("pm_punch_summary", projectId, db),
       ]);
       const s = summary[0];
       if (!s || items.length === 0) return { kpis: [], note: "No punch-list items logged (PunchList sheet)." };
@@ -339,7 +343,7 @@ export async function computeConstruction(itemSlug: string, projectId: string): 
     }
 
     case "as-built-documentation": {
-      const docs = await rpc<AsBuiltDoc>("pm_as_built", projectId);
+      const docs = await rpc<AsBuiltDoc>("pm_as_built", projectId, db);
       if (docs.length === 0) return { kpis: [], note: "No as-built documents logged (AsBuiltRegister sheet)." };
       const approved = docs.filter((d) => d.status === "approved").length;
       return {
