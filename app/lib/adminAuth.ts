@@ -3,8 +3,8 @@ import { createClient } from "@supabase/supabase-js";
 
 // Same publishable/anon key the client app uses — safe to reference here,
 // it's not a secret. RLS on public.profiles is what actually gates access.
-const SUPABASE_URL = "https://foqhmxegxkhiujwmlcua.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_SdvYzXz2N-74KYYSii48kg_FuMeUHlp";
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "https://wlkqrptrvxpbdufkvxyl.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "sb_publishable_luU5GCUxfbB98dQ1cHdv7g_kGL9JgJj";
 
 export class AdminAuthError extends Error {
   status: number;

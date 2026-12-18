@@ -12,7 +12,7 @@ import { createClient } from "@supabase/supabase-js";
 // SUPABASE_SERVICE_ROLE_KEY environment variable in Vercel (Production +
 // Preview) and in .env.local for local dev. Find it in the Supabase
 // dashboard under Project Settings → API → service_role key.
-const SUPABASE_URL = "https://foqhmxegxkhiujwmlcua.supabase.co";
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "https://wlkqrptrvxpbdufkvxyl.supabase.co";
 
 export function supabaseAdmin() {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;

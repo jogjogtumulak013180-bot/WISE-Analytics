@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { supabase } from "../../lib/supabase";
+import { createAuthedClient } from "../../lib/supabase";
 import { TEMPLATES, templateForSubPillar } from "../../lib/templates";
 import { runImport } from "../../lib/importer";
 
@@ -11,6 +11,12 @@ export const dynamic = "force-dynamic";
  * Statuses: rejected (structural) | promoted | promoted_with_warnings.
  */
 export async function POST(req: NextRequest) {
+  const accessToken = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+  if (!accessToken) {
+    return NextResponse.json({ error: "Not signed in — reload the page and try again." }, { status: 401 });
+  }
+  const supabase = createAuthedClient(accessToken);
+
   const form = await req.formData();
   const projectId = String(form.get("projectId") ?? "");
   const file = form.get("file");

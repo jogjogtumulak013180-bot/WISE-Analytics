@@ -113,7 +113,13 @@ function TemplateUploadBlock({
     fd.append("templateCode", template.code);
     fd.append("file", file);
     try {
-      const res = await fetch("/api/datasets", { method: "POST", body: fd });
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token;
+      const res = await fetch("/api/datasets", {
+        method: "POST",
+        body: fd,
+        headers: token ? { Authorization: "Bearer " + token } : {},
+      });
       const json = (await res.json()) as UploadOutcome;
       setOutcome(json);
     } catch (e) {

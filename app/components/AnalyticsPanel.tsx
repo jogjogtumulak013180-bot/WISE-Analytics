@@ -18,6 +18,31 @@ interface ProjectOpt { id: string; name: string }
 
 const PALETTE = ["#2dd4bf", "#38bdf8", "#f59e0b", "#a78bfa", "#f472b6", "#4ade80", "#fb7185", "#facc15"];
 
+/**
+ * Calls /api/analytics with the signed-in user's access token attached.
+ * The route needs it because the pm_ and core_ RPCs require an authenticated
+ * auth.uid(); without the header every dashboard comes back empty.
+ */
+export async function fetchAnalytics({
+  pillar,
+  group,
+  item,
+  projectId,
+}: {
+  pillar: string;
+  group: string;
+  item: string;
+  projectId: string;
+}): Promise<Payload> {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  const res = await fetch(
+    `/api/analytics?pillar=${pillar}&group=${group}&item=${item}&project=${projectId}`,
+    { headers: token ? { Authorization: `Bearer ${token}` } : {} }
+  );
+  return (await res.json()) as Payload;
+}
+
 export default function AnalyticsPanel({
   pillar,
   group,
@@ -59,11 +84,8 @@ export default function AnalyticsPanel({
   useEffect(() => {
     if (!projectId) return;
     setLoading(true);
-    fetch(
-      `/api/analytics?pillar=${pillar}&group=${group}&item=${item}&project=${projectId}`
-    )
-      .then((r) => r.json())
-      .then((j) => setPayload(j as Payload))
+    fetchAnalytics({ pillar, group, item, projectId })
+      .then((j) => setPayload(j))
       .catch((e) => setPayload({ kpis: [], error: String(e) }))
       .finally(() => setLoading(false));
   }, [pillar, group, item, projectId, refreshTick]);

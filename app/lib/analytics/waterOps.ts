@@ -2,7 +2,7 @@
 // One water-ops-v1 import populates all 10 item dashboards.
 // All figures are DERIVED here from core tables — never stored.
 
-import { supabase } from "../supabase";
+import { supabase, type SupabaseLike } from "../supabase";
 
 export interface Kpi {
   label: string;
@@ -29,14 +29,14 @@ interface PressureRow { reading_date: string; location: string; pressure_psi: nu
 interface LeakRow { report_date: string; location: string; description: string | null; repaired_date: string | null; status: string }
 interface TankRow { reading_date: string; tank: string; level_m: number | null; capacity_cum: number | null }
 
-async function fetchCore(projectId: string) {
+async function fetchCore(projectId: string, db: SupabaseLike) {
   const [prod, cons, costs, pressure, leaks, tanks] = await Promise.all([
-    supabase.from("core_water_production").select("period, source, volume_cum").eq("project_id", projectId).order("period"),
-    supabase.from("core_water_consumption").select("period, barangay, source, volume_cum").eq("project_id", projectId).order("period"),
-    supabase.from("core_water_costs").select("period, cost_type, ref, amount").eq("project_id", projectId).order("period"),
-    supabase.from("core_water_pressure").select("reading_date, location, pressure_psi").eq("project_id", projectId).order("reading_date"),
-    supabase.from("core_water_leaks").select("report_date, location, description, repaired_date, status").eq("project_id", projectId).order("report_date"),
-    supabase.from("core_reservoir_levels").select("reading_date, tank, level_m, capacity_cum").eq("project_id", projectId).order("reading_date"),
+    db.from("core_water_production").select("period, source, volume_cum").eq("project_id", projectId).order("period"),
+    db.from("core_water_consumption").select("period, barangay, source, volume_cum").eq("project_id", projectId).order("period"),
+    db.from("core_water_costs").select("period, cost_type, ref, amount").eq("project_id", projectId).order("period"),
+    db.from("core_water_pressure").select("reading_date, location, pressure_psi").eq("project_id", projectId).order("reading_date"),
+    db.from("core_water_leaks").select("report_date, location, description, repaired_date, status").eq("project_id", projectId).order("report_date"),
+    db.from("core_reservoir_levels").select("reading_date, tank, level_m, capacity_cum").eq("project_id", projectId).order("reading_date"),
   ]);
   return {
     prod: (prod.data ?? []) as ProdRow[],
@@ -85,9 +85,10 @@ const EMPTY_NOTE =
 
 export async function computeWaterOps(
   itemSlug: string,
-  projectId: string
+  projectId: string,
+  db: SupabaseLike = supabase
 ): Promise<DashboardPayload> {
-  const core = await fetchCore(projectId);
+  const core = await fetchCore(projectId, db);
   const { prod, cons, costs, pressure, leaks, tanks } = core;
 
   const prodByPeriod = sumBy(prod, (r) => r.period, (r) => r.volume_cum);

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { DashboardSections, type Payload } from "./AnalyticsPanel";
+import { DashboardSections, fetchAnalytics, type Payload } from "./AnalyticsPanel";
 
 export default function DashboardTab({
   projectId,
@@ -19,9 +19,8 @@ export default function DashboardTab({
 
   useEffect(() => {
     setLoading(true);
-    fetch(`/api/analytics?pillar=construction&group=${group}&item=${item}&project=${projectId}`)
-      .then((r) => r.json())
-      .then((j) => setPayload(j as Payload))
+    fetchAnalytics({ pillar: "construction", group, item, projectId })
+      .then((j) => setPayload(j))
       .catch((e) => setPayload({ kpis: [], error: String(e) }))
       .finally(() => setLoading(false));
   }, [projectId, group, item, refreshTick]);

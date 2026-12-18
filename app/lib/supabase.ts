@@ -3,8 +3,8 @@ import { createClient } from "@supabase/supabase-js";
 // Public anon/publishable key — safe to expose client-side.
 // Access is governed by Row Level Security policies on the Supabase project.
 // Dedicated Supabase project for WISE Analytics Projects — separate from DPMS.
-const SUPABASE_URL = "https://foqhmxegxkhiujwmlcua.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_SdvYzXz2N-74KYYSii48kg_FuMeUHlp";
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "https://wlkqrptrvxpbdufkvxyl.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "sb_publishable_luU5GCUxfbB98dQ1cHdv7g_kGL9JgJj";
 
 // Next.js's App Router server fetch cache will silently cache identical
 // outbound fetch() calls (including Supabase RPC POSTs) unless told not to —
@@ -16,6 +16,28 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
     fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }),
   },
 });
+
+/**
+ * A Supabase client that acts as a specific signed-in user, built from that
+ * user's access token. Needed on the server (API routes), where the shared
+ * `supabase` client above has no session attached — every pm_ and core_ RPC
+ * calls require_authenticated(), which raises 'Not authenticated' when
+ * auth.uid() is null. Route handlers take the caller's bearer token and pass
+ * a client made here into the analytics modules so the same RLS/auth rules
+ * that apply in the browser apply server-side too.
+ */
+export function createAuthedClient(accessToken: string) {
+  return createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+    global: {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }),
+    },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+/** Shape shared by the module-level client and per-request authed clients. */
+export type SupabaseLike = typeof supabase;
 
 export type ProjectCategory =
   | "Construction Management"
