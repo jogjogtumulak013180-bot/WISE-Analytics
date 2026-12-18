@@ -167,23 +167,23 @@ export default function Home() {
     <div style={styles.shell}>
       <Sidebar variant="root" activeView="Overview" overviewCount={overallStats.total} />
 
-      <main style={styles.main}>
-        <header style={styles.header}>
+      <main style={styles.main} className="overview-main">
+        <header style={styles.header} className="overview-header">
           <div>
-            <div style={styles.eyebrow}>ALL PROJECTS · CROSS SERVICE LINE</div>
-            <h1 style={styles.h1}>All Projects</h1>
+            <div style={styles.eyebrow}>PORTFOLIO OVERVIEW</div>
+            <h1 style={styles.h1}>Projects at a glance</h1>
             <div style={styles.headerSub}>
-              Everything you&rsquo;re working on, across every service line.
+              A live view of delivery across every WISE Analytics service line.
             </div>
           </div>
-          <button style={styles.primaryBtn} onClick={() => openNewForm()}>
-            + New Project
+          <button style={styles.primaryBtn} className="primary-action" onClick={() => openNewForm()}>
+            <span aria-hidden="true">＋</span> Create project
           </button>
         </header>
 
         {errorMsg && <div style={styles.errorBanner}>{errorMsg}</div>}
 
-        <section style={styles.statsRow}>
+        <section style={styles.statsRow} className="overview-stats" aria-label="Portfolio summary">
           <StatCard label="Total Projects" value={overallStats.total} />
           <StatCard label="Ongoing" value={overallStats.ongoing} color={STATUS_COLOR.Ongoing} />
           <StatCard label="Completed" value={overallStats.completed} color={STATUS_COLOR.Completed} />
@@ -199,7 +199,7 @@ export default function Home() {
             No projects yet. Click &ldquo;+ New Project&rdquo; to add one.
           </div>
         ) : (
-          <section style={styles.grid}>
+          <section style={styles.grid} className="overview-grid" aria-label="Projects">
             {projects.map((p) => (
               <ProjectCard
                 key={p.id}
@@ -214,8 +214,8 @@ export default function Home() {
 
       {showForm && (
         <div style={styles.modalOverlay} onClick={() => setShowForm(false)}>
-          <div style={styles.modal} onClick={(e) => e.stopPropagation()}>
-            <h2 style={styles.h2}>
+          <div style={styles.modal} role="dialog" aria-modal="true" aria-labelledby="project-form-title" onClick={(e) => e.stopPropagation()}>
+            <h2 style={styles.h2} id="project-form-title">
               {editingId ? "Edit Project" : "New Project"}
             </h2>
             <form onSubmit={handleSubmit}>
@@ -229,7 +229,7 @@ export default function Home() {
                 />
               </FormRow>
 
-              <div style={styles.formGrid2}>
+              <div style={styles.formGrid2} className="form-grid">
                 <FormRow label="Category">
                   <select
                     style={styles.input}
@@ -262,7 +262,7 @@ export default function Home() {
                 </FormRow>
               </div>
 
-              <div style={styles.formGrid2}>
+              <div style={styles.formGrid2} className="form-grid">
                 <FormRow label="Client">
                   <input
                     style={styles.input}
@@ -281,7 +281,7 @@ export default function Home() {
                 </FormRow>
               </div>
 
-              <div style={styles.formGrid2}>
+              <div style={styles.formGrid2} className="form-grid">
                 <FormRow label="Start Date">
                   <input
                     type="date"
@@ -357,7 +357,7 @@ function StatCard({
   color?: string;
 }) {
   return (
-    <div style={styles.statCard}>
+    <div style={styles.statCard} className="stat-card">
       <div style={{ fontSize: 12, color: "var(--text-secondary)", marginBottom: 6 }}>
         {label}
       </div>
@@ -384,6 +384,7 @@ function ProjectCard({
   return (
     <div
       style={{ ...styles.card, cursor: clickable ? "pointer" : "default" }}
+      className="overview-card"
       onClick={clickable ? () => router.push(`/construction/project/${project.id}`) : undefined}
     >
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
@@ -476,32 +477,32 @@ const styles: Record<string, React.CSSProperties> = {
     flexDirection: "column",
     minHeight: "100vh",
   },
-  main: { padding: "48px 40px 60px", maxWidth: 1200, width: "100%", margin: "0 auto" },
+  main: { padding: "54px 40px 72px", maxWidth: 1320, width: "100%", margin: "0 auto" },
   header: {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "flex-start",
-    marginBottom: 32,
+    marginBottom: 36,
     gap: 20,
   },
   eyebrow: {
     fontSize: 12,
     fontWeight: 700,
     letterSpacing: 2,
-    color: "var(--text-muted)",
+    color: "var(--teal-400)",
     marginBottom: 12,
   },
-  h1: { fontSize: 48, fontWeight: 800, margin: 0, letterSpacing: -1 },
-  h2: { fontSize: 18, fontWeight: 700, margin: "0 0 16px" },
-  headerSub: { fontSize: 14, color: "var(--text-secondary)", marginTop: 10 },
+  h1: { fontSize: "clamp(2.35rem, 5vw, 4.6rem)", lineHeight: 1.02, fontWeight: 800, margin: 0, letterSpacing: "-0.055em" },
+  h2: { fontSize: 22, fontWeight: 700, margin: "0 0 22px", letterSpacing: "-0.02em" },
+  headerSub: { fontSize: 16, color: "var(--text-secondary)", marginTop: 14 },
   primaryBtn: {
-    background: "linear-gradient(135deg, var(--teal-500), var(--cyan-400))",
+    background: "linear-gradient(135deg, #5ee7f7, #69a8ff)",
     color: "var(--navy-950)",
     border: "none",
-    borderRadius: 8,
-    padding: "10px 18px",
+    borderRadius: 11,
+    padding: "12px 18px",
     fontWeight: 700,
-    fontSize: 13,
+    fontSize: 14,
     cursor: "pointer",
   },
   secondaryBtn: {
@@ -526,45 +527,45 @@ const styles: Record<string, React.CSSProperties> = {
   statsRow: {
     display: "grid",
     gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))",
-    gap: 12,
-    marginBottom: 24,
+    gap: 14,
+    marginBottom: 30,
   },
   statCard: {
-    background: "var(--navy-900)",
+    background: "linear-gradient(145deg, rgba(18,33,58,.86), rgba(11,23,41,.82))",
     border: "1px solid var(--border)",
-    borderRadius: 10,
-    padding: "16px 18px",
+    borderRadius: 14,
+    padding: "18px 20px",
   },
   emptyState: {
     textAlign: "center",
     padding: "60px 20px",
     color: "var(--text-muted)",
-    background: "var(--navy-900)",
+    background: "var(--surface)",
     border: "1px dashed var(--border)",
-    borderRadius: 12,
+    borderRadius: 16,
   },
   grid: {
     display: "grid",
     gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))",
-    gap: 14,
+    gap: 16,
   },
   card: {
-    background: "var(--navy-900)",
+    background: "linear-gradient(155deg, rgba(18,33,58,.88), rgba(9,20,37,.9))",
     border: "1px solid var(--border)",
-    borderRadius: 12,
-    padding: 18,
+    borderRadius: 16,
+    padding: 20,
   },
   badge: {
     fontSize: 10,
     fontWeight: 700,
     border: "1px solid",
-    borderRadius: 20,
-    padding: "3px 10px",
+    borderRadius: 999,
+    padding: "4px 10px",
     whiteSpace: "nowrap",
   },
   progressTrack: {
     width: "100%",
-    height: 6,
+    height: 7,
     background: "var(--navy-800)",
     borderRadius: 3,
     overflow: "hidden",
@@ -595,7 +596,8 @@ const styles: Record<string, React.CSSProperties> = {
   modalOverlay: {
     position: "fixed",
     inset: 0,
-    background: "rgba(5,10,20,0.6)",
+    background: "rgba(2,8,18,0.76)",
+    backdropFilter: "blur(12px)",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
@@ -603,10 +605,10 @@ const styles: Record<string, React.CSSProperties> = {
     zIndex: 50,
   },
   modal: {
-    background: "var(--navy-900)",
+    background: "#0b1729",
     border: "1px solid var(--border)",
-    borderRadius: 14,
-    padding: 24,
+    borderRadius: 18,
+    padding: 28,
     width: "100%",
     maxWidth: 520,
     maxHeight: "90vh",
@@ -619,12 +621,12 @@ const styles: Record<string, React.CSSProperties> = {
   },
   input: {
     width: "100%",
-    background: "var(--navy-800)",
+    background: "rgba(6,16,31,.82)",
     border: "1px solid var(--border)",
-    borderRadius: 8,
-    padding: "9px 12px",
+    borderRadius: 10,
+    padding: "11px 12px",
     color: "var(--text-primary)",
-    fontSize: 13,
+    fontSize: 14,
   },
   modalActions: {
     display: "flex",

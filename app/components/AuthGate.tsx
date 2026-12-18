@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
+import Image from "next/image";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import { isUserRole, type Pillar, type UserRole } from "../lib/roles";
@@ -153,39 +154,64 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
 
   if (status === "signed-out") {
     return (
-      <div style={styles.centerScreen}>
-        <form onSubmit={handleLogin} style={styles.card}>
-          <img src="/logo.png" alt="WISE Analytics" style={styles.logo} />
-          <div style={styles.title}>Project Tracker</div>
-          <div style={styles.sub}>Sign in to continue</div>
+      <div className="auth-screen">
+        <section className="auth-story" aria-label="About WISE Analytics">
+          <div className="auth-story__brand">
+            <Image src="/icon.png" alt="" width={44} height={44} className="auth-story__logo" priority />
+            <div>
+              <div className="auth-story__name">WISE ANALYTICS</div>
+              <div className="auth-story__tag">Intelligence for better decisions</div>
+            </div>
+          </div>
+          <div className="auth-story__body">
+            <div className="auth-story__kicker">One municipal intelligence workspace</div>
+            <h1>See the whole project. Act on what matters.</h1>
+            <p>
+              Plan, monitor, and explain public infrastructure work across construction,
+              water systems, development planning, and municipal operations.
+            </p>
+          </div>
+          <div className="auth-story__meta">Project intelligence · Performance tracking · Decision support</div>
+        </section>
 
-          <label style={styles.label}>
-            Email
-            <input
-              type="email"
-              required
-              autoFocus
-              value={formEmail}
-              onChange={(e) => setFormEmail(e.target.value)}
-              style={styles.input}
-            />
-          </label>
-          <label style={styles.label}>
-            Password
-            <input
-              type="password"
-              required
-              value={formPassword}
-              onChange={(e) => setFormPassword(e.target.value)}
-              style={styles.input}
-            />
-          </label>
+        <div className="auth-form-wrap">
+          <form onSubmit={handleLogin} className="auth-card">
+            <div className="auth-card__eyebrow">Secure workspace</div>
+            <h2>Welcome back</h2>
+            <p className="auth-card__sub">Sign in with your assigned WISE Analytics account.</p>
 
-          <button type="submit" disabled={formBusy} style={styles.button}>
-            {formBusy ? "Signing in…" : "Sign in"}
-          </button>
-          {formError && <div style={styles.error}>{formError}</div>}
-        </form>
+            <label style={styles.label}>
+              Work email
+              <input
+                type="email"
+                required
+                autoFocus
+                autoComplete="email"
+                value={formEmail}
+                onChange={(e) => setFormEmail(e.target.value)}
+                style={styles.input}
+                placeholder="name@organization.gov.ph"
+              />
+            </label>
+            <label style={styles.label}>
+              Password
+              <input
+                type="password"
+                required
+                autoComplete="current-password"
+                value={formPassword}
+                onChange={(e) => setFormPassword(e.target.value)}
+                style={styles.input}
+                placeholder="Enter your password"
+              />
+            </label>
+
+            <button type="submit" disabled={formBusy} style={styles.button} className="primary-action">
+              {formBusy ? "Signing in…" : "Sign in to workspace"}
+            </button>
+            {formError && <div style={styles.error} role="alert">{formError}</div>}
+          </form>
+        </div>
       </div>
     );
   }
@@ -272,10 +298,10 @@ const styles: Record<string, React.CSSProperties> = {
   },
   loadingText: { color: "var(--text-secondary)", fontSize: 13 },
   card: {
-    background: "var(--navy-900)",
+    background: "var(--surface)",
     border: "1px solid var(--border)",
-    borderRadius: 14,
-    padding: "32px 30px",
+    borderRadius: 18,
+    padding: "34px 32px",
     width: "100%",
     maxWidth: 360,
     display: "flex",
@@ -286,26 +312,27 @@ const styles: Record<string, React.CSSProperties> = {
   logo: { width: 44, height: "auto", objectFit: "contain", margin: "0 auto 14px" },
   title: { fontSize: 18, fontWeight: 800, textAlign: "center", color: "var(--text-primary)" },
   sub: { fontSize: 12.5, color: "var(--text-secondary)", textAlign: "center", margin: "4px 0 20px", lineHeight: 1.5 },
-  label: { display: "flex", flexDirection: "column", gap: 5, fontSize: 11, fontWeight: 700, color: "var(--text-muted)", marginBottom: 14 },
+  label: { display: "flex", flexDirection: "column", gap: 8, fontSize: 13, fontWeight: 650, color: "var(--text-secondary)", marginBottom: 18 },
   input: {
-    background: "var(--navy-950)",
+    background: "rgba(5, 14, 28, .72)",
     color: "var(--text-primary)",
     border: "1px solid var(--border)",
-    borderRadius: 8,
-    padding: "9px 12px",
-    fontSize: 13.5,
+    borderRadius: 11,
+    padding: "12px 13px",
+    fontSize: 14,
     fontWeight: 400,
   },
   button: {
-    background: "linear-gradient(135deg, var(--teal-500), var(--cyan-400))",
+    background: "linear-gradient(135deg, #5ee7f7, #69a8ff)",
     color: "var(--navy-950)",
     border: "none",
-    borderRadius: 8,
-    padding: "10px 16px",
+    borderRadius: 11,
+    padding: "12px 16px",
     fontWeight: 700,
-    fontSize: 13,
+    fontSize: 14,
     cursor: "pointer",
-    marginTop: 6,
+    marginTop: 4,
+    width: "100%",
   },
   error: { marginTop: 12, fontSize: 12, color: "#f87171", textAlign: "center" },
   linkBtn: {

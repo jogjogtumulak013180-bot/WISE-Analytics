@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import type { ProjectCategory } from "../lib/supabase";
 import { TOTAL_CAPABILITY_COUNT } from "../lib/waterSystems";
@@ -31,172 +32,58 @@ export default function Sidebar({ variant, activeView, onSelectView, overviewCou
   const pathname = usePathname();
   const { role, pillar, email, signOut } = useAuth();
   const visibleLinks = role === "admin" ? PRODUCT_LINKS : PRODUCT_LINKS.filter((p) => p.href === `/${pillar}`);
+  const initials = (email?.split("@")[0] ?? "WA").slice(0, 2).toUpperCase();
 
   return (
-    <header style={styles.navbar}>
-      <div style={styles.row}>
-        <div style={styles.brandRow}>
-          <img src="/logo.png" alt="WISE Analytics — Intelligence for Better Decisions" style={styles.brandMark} />
-          <div style={styles.brandTextWrap}>
-            <span style={styles.brandLabel}>Project Tracker</span>
-            <span style={styles.brandDot} />
+    <header className="app-nav">
+      <div className="app-nav__row">
+        <Link href="/" className="app-nav__brand" aria-label="WISE Analytics home">
+          <Image src="/icon.png" alt="" width={33} height={33} className="app-nav__logo" priority />
+          <div className="app-nav__brand-copy">
+            <span className="app-nav__wordmark">WISE</span>
+            <span className="app-nav__product">Analytics workspace</span>
           </div>
-        </div>
+        </Link>
 
-        <nav style={styles.pillRow}>
+        <nav className="app-nav__links" aria-label="Main navigation">
           {variant === "root" ? (
             <button
               onClick={() => onSelectView?.("Overview")}
-              style={pillStyle(activeView === "Overview", "var(--teal-400)")}
+              className="nav-pill"
+              data-active={activeView === "Overview"}
+              style={{ "--accent": "var(--teal-400)" } as React.CSSProperties}
             >
               <span>Overview</span>
-              <span style={styles.pillCount}>{overviewCount ?? 0}</span>
+              <span className="nav-pill__count">{overviewCount ?? 0}</span>
             </button>
           ) : (
-            <Link href="/" style={{ textDecoration: "none" }}>
-              <div style={pillStyle(pathname === "/", "var(--teal-400)")}>
-                <span>Overview</span>
-              </div>
+            <Link href="/" className="nav-pill" data-active={pathname === "/"} style={{ "--accent": "var(--teal-400)" } as React.CSSProperties}>
+              <span>Overview</span>
             </Link>
           )}
 
           {visibleLinks.map((p) => (
-            <Link key={p.href} href={p.href} style={{ textDecoration: "none" }}>
-              <div style={pillStyle(pathname?.startsWith(p.href) ?? false, p.accent)}>
-                <span style={{ fontSize: 14 }}>{p.icon}</span>
-                <span>{p.label}</span>
-                <span style={styles.pillCount}>{p.count}</span>
-              </div>
+            <Link key={p.href} href={p.href} className="nav-pill" data-active={pathname?.startsWith(p.href) ?? false} style={{ "--accent": p.accent } as React.CSSProperties}>
+              <span className="nav-pill__icon" aria-hidden="true">{p.icon}</span>
+              <span>{p.label}</span>
+              <span className="nav-pill__count">{p.count}</span>
             </Link>
           ))}
 
           {role === "admin" && (
-            <Link href="/admin/users" style={{ textDecoration: "none" }}>
-              <div style={pillStyle(pathname?.startsWith("/admin/users") ?? false, "#a78bfa")}>
-                <span style={{ fontSize: 14 }}>👤</span>
-                <span>Users</span>
-              </div>
+            <Link href="/admin/users" className="nav-pill" data-active={pathname?.startsWith("/admin/users") ?? false} style={{ "--accent": "#a78bfa" } as React.CSSProperties}>
+              <span className="nav-pill__icon" aria-hidden="true">👤</span>
+              <span>Users</span>
             </Link>
           )}
-
-          <div style={styles.userRow}>
-            {email && <span style={styles.userEmail}>{email}</span>}
-            <button onClick={signOut} style={styles.signOutBtn} type="button">
-              Sign out
-            </button>
-          </div>
         </nav>
+
+        <div className="app-nav__user">
+          <span className="app-nav__avatar" aria-hidden="true">{initials}</span>
+          {email && <span className="app-nav__email">{email}</span>}
+          <button onClick={signOut} className="app-nav__signout" type="button">Sign out</button>
+        </div>
       </div>
     </header>
   );
 }
-
-function pillStyle(active: boolean, accent: string): React.CSSProperties {
-  return {
-    display: "inline-flex",
-    alignItems: "center",
-    gap: 6,
-    padding: "7px 12px",
-    borderRadius: 999,
-    border: `1px solid ${active ? accent : "var(--border)"}`,
-    cursor: "pointer",
-    fontSize: 12,
-    fontWeight: 600,
-    whiteSpace: "nowrap",
-    flexShrink: 0,
-    background: active ? `${accent}1a` : "transparent",
-    color: active ? "var(--text-primary)" : "var(--text-secondary)",
-  };
-}
-
-const styles: Record<string, React.CSSProperties> = {
-  navbar: {
-    width: "100%",
-    borderBottom: "1px solid var(--border)",
-    padding: "16px 40px",
-    position: "sticky",
-    top: 0,
-    zIndex: 10,
-    background: "var(--navy-950)",
-    overflowX: "auto",
-  },
-  row: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 24,
-    flexWrap: "nowrap",
-    minWidth: "max-content",
-  },
-  brandRow: {
-    display: "flex",
-    alignItems: "center",
-    gap: 12,
-    flexShrink: 0,
-  },
-  brandMark: {
-    width: 36,
-    height: "auto",
-    objectFit: "contain",
-    flexShrink: 0,
-  },
-  brandTextWrap: {
-    display: "flex",
-    alignItems: "center",
-    gap: 8,
-  },
-  brandLabel: {
-    fontSize: 13,
-    fontWeight: 700,
-    letterSpacing: 1.5,
-    textTransform: "uppercase",
-    color: "var(--text-secondary)",
-  },
-  brandDot: {
-    width: 7,
-    height: 7,
-    borderRadius: "50%",
-    background: "var(--teal-400)",
-    flexShrink: 0,
-  },
-  pillRow: {
-    display: "flex",
-    flexWrap: "nowrap",
-    gap: 6,
-    justifyContent: "flex-end",
-    flexShrink: 0,
-  },
-  pillCount: {
-    fontSize: 10,
-    fontWeight: 700,
-    color: "inherit",
-    background: "rgba(255,255,255,0.08)",
-    borderRadius: 10,
-    padding: "1px 7px",
-  },
-  userRow: {
-    display: "inline-flex",
-    alignItems: "center",
-    gap: 10,
-    marginLeft: 8,
-    paddingLeft: 14,
-    borderLeft: "1px solid var(--border)",
-    flexShrink: 0,
-  },
-  userEmail: {
-    fontSize: 11.5,
-    color: "var(--text-muted)",
-    whiteSpace: "nowrap",
-  },
-  signOutBtn: {
-    background: "transparent",
-    color: "var(--text-secondary)",
-    border: "1px solid var(--border)",
-    borderRadius: 999,
-    padding: "6px 12px",
-    fontSize: 11.5,
-    fontWeight: 700,
-    cursor: "pointer",
-    whiteSpace: "nowrap",
-  },
-};

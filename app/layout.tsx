@@ -3,8 +3,8 @@ import "./globals.css";
 import AuthGate from "./components/AuthGate";
 
 export const metadata: Metadata = {
-  title: "WISE Analytics — Project Tracker",
-  description: "Internal project tracker for WISE Analytics service lines.",
+  title: "WISE Analytics — Municipal Intelligence Workspace",
+  description: "Plan, monitor, and explain municipal projects across WISE Analytics service lines.",
 };
 
 export default function RootLayout({

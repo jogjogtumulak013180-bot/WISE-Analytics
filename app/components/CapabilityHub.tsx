@@ -38,8 +38,8 @@ export default function CapabilityHub({ eyebrow, title, subtitle, groups, basePa
     <div style={styles.shell}>
       <Sidebar variant="secondary" />
 
-      <main style={styles.main}>
-        <header style={styles.header}>
+      <main style={styles.main} className="hub-main">
+        <header style={styles.header} className="hub-header">
           <div>
             <div style={styles.eyebrow}>{eyebrow}</div>
             <h1 style={styles.h1}>{title}</h1>
@@ -52,8 +52,9 @@ export default function CapabilityHub({ eyebrow, title, subtitle, groups, basePa
                 PILLARS.find((p) => p.basePath === basePath)?.slug ?? ""
               }`}
               style={styles.newButton}
+              className="primary-action"
             >
-              + New Project
+              ＋ Create project
             </Link>
           <select
             defaultValue=""
@@ -92,9 +93,10 @@ export default function CapabilityHub({ eyebrow, title, subtitle, groups, basePa
             </div>
             <div style={styles.grid}>
               {group.items.map((item) => (
-                <a key={item.slug} href={`${basePath}/${group.slug}/${item.slug}`} style={styles.card}>
-                  {item.title}
-                </a>
+                <Link key={item.slug} href={`${basePath}/${group.slug}/${item.slug}`} style={styles.card} className="hub-card">
+                  <span>{item.title}</span>
+                  <span style={styles.cardArrow} aria-hidden="true">↗</span>
+                </Link>
               ))}
             </div>
           </section>
@@ -106,43 +108,43 @@ export default function CapabilityHub({ eyebrow, title, subtitle, groups, basePa
 
 const styles: Record<string, React.CSSProperties> = {
   shell: { display: "flex", flexDirection: "column", minHeight: "100vh" },
-  main: { padding: "48px 40px 60px", maxWidth: 1200, width: "100%", margin: "0 auto" },
+  main: { padding: "54px 40px 72px", maxWidth: 1320, width: "100%", margin: "0 auto" },
   header: {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "flex-start",
-    marginBottom: 32,
+    marginBottom: 42,
     gap: 20,
   },
   eyebrow: {
     fontSize: 12,
     fontWeight: 700,
     letterSpacing: 2,
-    color: "var(--text-muted)",
+    color: "var(--teal-400)",
     marginBottom: 12,
   },
-  h1: { fontSize: 48, fontWeight: 800, margin: 0, letterSpacing: -1 },
-  headerSub: { fontSize: 14, color: "var(--text-secondary)", marginTop: 10, maxWidth: 560 },
+  h1: { fontSize: "clamp(2.35rem, 5vw, 4.6rem)", lineHeight: 1.02, fontWeight: 800, margin: 0, letterSpacing: "-0.055em" },
+  headerSub: { fontSize: 16, color: "var(--text-secondary)", marginTop: 14, maxWidth: 620, lineHeight: 1.6 },
   newButton: {
-    background: "linear-gradient(135deg, var(--teal-500), var(--cyan-400))",
+    background: "linear-gradient(135deg, #5ee7f7, #69a8ff)",
     color: "var(--navy-950)",
     border: "none",
-    borderRadius: 8,
-    padding: "10px 16px",
+    borderRadius: 11,
+    padding: "11px 16px",
     fontWeight: 700,
-    fontSize: 13,
+    fontSize: 14,
     cursor: "pointer",
     textDecoration: "none",
     whiteSpace: "nowrap",
   },
   dropdown: {
-    background: "var(--navy-900)",
+    background: "rgba(11,23,41,.84)",
     color: "var(--text-primary)",
     border: "1px solid var(--border)",
-    borderRadius: 8,
-    padding: "10px 14px",
+    borderRadius: 11,
+    padding: "11px 14px",
     fontWeight: 600,
-    fontSize: 13,
+    fontSize: 14,
     cursor: "pointer",
     flexShrink: 0,
     maxWidth: 240,
@@ -152,12 +154,12 @@ const styles: Record<string, React.CSSProperties> = {
     justifyContent: "space-between",
     alignItems: "center",
     gap: 12,
-    marginBottom: 10,
-    paddingBottom: 8,
+    marginBottom: 14,
+    paddingBottom: 11,
     borderBottom: "1px solid var(--border)",
   },
   groupTitle: {
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: 700,
     color: "var(--text-primary)",
     margin: 0,
@@ -165,8 +167,8 @@ const styles: Record<string, React.CSSProperties> = {
   importButton: {
     color: "var(--teal-400)",
     border: "1px solid var(--teal-500)",
-    borderRadius: 7,
-    padding: "5px 12px",
+    borderRadius: 9,
+    padding: "7px 12px",
     fontWeight: 700,
     fontSize: 12,
     textDecoration: "none",
@@ -176,17 +178,22 @@ const styles: Record<string, React.CSSProperties> = {
   grid: {
     display: "grid",
     gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
-    gap: 10,
+    gap: 12,
   },
   card: {
-    display: "block",
-    background: "var(--navy-900)",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 14,
+    minHeight: 64,
+    background: "linear-gradient(150deg, rgba(18,33,58,.82), rgba(10,22,39,.88))",
     border: "1px solid var(--border)",
-    borderRadius: 10,
-    padding: "12px 14px",
+    borderRadius: 14,
+    padding: "15px 16px",
     color: "var(--text-primary)",
     textDecoration: "none",
-    fontSize: 13,
-    fontWeight: 500,
+    fontSize: 14,
+    fontWeight: 600,
   },
+  cardArrow: { color: "var(--teal-400)", fontSize: 16, opacity: .78 },
 };
