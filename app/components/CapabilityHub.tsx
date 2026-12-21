@@ -22,7 +22,11 @@ export default function CapabilityHub({ eyebrow, title, subtitle, groups, basePa
   const blocked = role !== "admin" && basePath !== `/${pillar}`;
 
   useEffect(() => {
-    if (blocked) router.replace(pillar ? `/${pillar}` : "/");
+    if (blocked) {
+      // Pillars that were removed fall back to the Overview instead of a dead route.
+      const home = pillar && PILLARS.some((p) => p.slug === pillar) ? `/${pillar}` : "/";
+      router.replace(home);
+    }
   }, [blocked, pillar, router]);
 
   function handleJump(e: React.ChangeEvent<HTMLSelectElement>) {

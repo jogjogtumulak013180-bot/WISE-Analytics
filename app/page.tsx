@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   supabase,
   CATEGORIES,
@@ -12,14 +11,18 @@ import {
 } from "./lib/supabase";
 import Sidebar from "./components/Sidebar";
 
-const CATEGORY_META: Record<
-  ProjectCategory,
-  { short: string; icon: string; accent: string }
-> = {
-  "Construction Management": { short: "Construction", icon: "\u{1F3D7}️", accent: "#f59e0b" },
+type CategoryMeta = { short: string; icon: string; accent: string };
+
+const CATEGORY_META: Record<string, CategoryMeta> = {
   "Local Development Planning": { short: "Dev Planning", icon: "\u{1F5FA}️", accent: "#34d399" },
-  "Municipal Intelligence": { short: "Municipal Intel", icon: "\u{1F3DB}️", accent: "#a78bfa" },
 };
+
+/** Neutral style for legacy rows whose category is no longer offered. */
+const LEGACY_CATEGORY_META: CategoryMeta = { short: "Other", icon: "\u{1F4C1}", accent: "#9fb0c9" };
+
+function categoryMeta(category: string | null | undefined): CategoryMeta {
+  return (category && CATEGORY_META[category]) || LEGACY_CATEGORY_META;
+}
 
 const STATUS_COLOR: Record<ProjectStatus, string> = {
   Planning: "#9fb0c9",
@@ -243,6 +246,10 @@ export default function Home() {
                         {c}
                       </option>
                     ))}
+                    {/* Legacy project with a retired category: keep its value selectable so editing doesn't crash or silently lose it. */}
+                    {form.category && !CATEGORIES.includes(form.category) && (
+                      <option value={form.category}>{form.category} (legacy)</option>
+                    )}
                   </select>
                 </FormRow>
                 <FormRow label="Status">
@@ -377,15 +384,10 @@ function ProjectCard({
   onEdit: () => void;
   onDelete: () => void;
 }) {
-  const router = useRouter();
-  const meta = CATEGORY_META[project.category];
-  const clickable = project.pillar === "construction";
+  const meta = categoryMeta(project.category);
 
   return (
-    <div
-      style={{ ...styles.card, cursor: clickable ? "pointer" : "default" }}
-      onClick={clickable ? () => router.push(`/construction/project/${project.id}`) : undefined}
-    >
+    <div style={{ ...styles.card, cursor: "default" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
         <div>
           <div style={{ fontSize: 11, color: meta.accent, fontWeight: 600, marginBottom: 4 }}>
@@ -453,7 +455,6 @@ function ProjectCard({
         >
           Delete
         </button>
-        {clickable && <span style={styles.openHint}>Open dashboard →</span>}
       </div>
     </div>
   );

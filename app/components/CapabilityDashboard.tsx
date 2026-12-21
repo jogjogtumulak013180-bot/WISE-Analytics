@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Sidebar from "./Sidebar";
 import type { CapabilityGroup, CapabilityItem } from "../lib/waterSystems";
+import { PILLARS } from "../lib/pillars";
 import { useAuth } from "./AuthGate";
 
 interface CapabilityDashboardProps {
@@ -27,7 +28,11 @@ export default function CapabilityDashboard({
   const blocked = role !== "admin" && hubHref !== `/${pillar}`;
 
   useEffect(() => {
-    if (blocked) router.replace(pillar ? `/${pillar}` : "/");
+    if (blocked) {
+      // Pillars that were removed fall back to the Overview instead of a dead route.
+      const home = pillar && PILLARS.some((p) => p.slug === pillar) ? `/${pillar}` : "/";
+      router.replace(home);
+    }
   }, [blocked, pillar, router]);
 
   if (blocked) return null;

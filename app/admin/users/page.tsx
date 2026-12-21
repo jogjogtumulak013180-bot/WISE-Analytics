@@ -304,6 +304,12 @@ export default function UserManagementPage() {
                             onChange={(e) => handleServiceChange(u, e.target.value as Pillar)}
                             style={styles.roleSelect}
                           >
+                            {/* Users still assigned to a removed service line keep showing it (read-only) instead of a blank select. */}
+                            {u.pillar && !PILLARS.some((p) => p.slug === u.pillar) && (
+                              <option value={u.pillar} disabled>
+                                {u.pillar} (removed)
+                              </option>
+                            )}
                             {PILLARS.map((p) => {
                               const enabled = PILLARS_WITH_ROLES.includes(p.slug as Pillar);
                               return (

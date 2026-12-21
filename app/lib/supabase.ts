@@ -39,10 +39,19 @@ export function createAuthedClient(accessToken: string) {
 /** Shape shared by the module-level client and per-request authed clients. */
 export type SupabaseLike = typeof supabase;
 
-export type ProjectCategory =
-  | "Construction Management"
-  | "Local Development Planning"
-  | "Municipal Intelligence";
+/**
+ * Categories still offered on the Overview. Legacy wa_projects rows may still
+ * carry retired categories ("Construction Management", "Municipal
+ * Intelligence"); those rows are kept in the database and rendered with a
+ * neutral fallback style, so the category is typed as a plain string.
+ */
+export type ProjectCategory = string;
+
+/** Retired categories that may still appear on legacy rows (no longer offered). */
+export const LEGACY_CATEGORIES: string[] = [
+  "Construction Management",
+  "Municipal Intelligence",
+];
 
 export type ProjectStatus = "Planning" | "Ongoing" | "On Hold" | "Completed";
 
@@ -65,9 +74,7 @@ export interface WaProject {
 }
 
 export const CATEGORIES: ProjectCategory[] = [
-  "Construction Management",
   "Local Development Planning",
-  "Municipal Intelligence",
 ];
 
 export const STATUSES: ProjectStatus[] = [

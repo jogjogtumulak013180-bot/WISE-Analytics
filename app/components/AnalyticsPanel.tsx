@@ -138,7 +138,7 @@ export default function AnalyticsPanel({
 
 /** Renders the kpis/chart/table of a dashboard Payload — shared between the
  *  generic AnalyticsPanel (with project picker) and single-project workspaces
- *  like ConstructionProjectWorkspace (fixed project, tabbed dashboards). */
+ *  like a fixed-project, tabbed workspace. */
 export function DashboardSections({ payload, loading }: { payload: Payload | null; loading?: boolean }) {
   return (
     <>
