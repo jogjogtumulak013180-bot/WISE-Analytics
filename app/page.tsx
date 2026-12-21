@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   supabase,
   CATEGORIES,
   STATUSES,
+  LEGACY_CONSTRUCTION_CATEGORY,
+  ENGINEERING_DESIGN_CATEGORY,
   type WaProject,
   type ProjectCategory,
   type ProjectStatus,
@@ -13,9 +16,25 @@ import Sidebar from "./components/Sidebar";
 
 type CategoryMeta = { short: string; icon: string; accent: string };
 
+const ENGINEERING_DESIGN_META: CategoryMeta = { short: "Engineering Design", icon: "\u{1F3D7}️", accent: "#f59e0b" };
+
 const CATEGORY_META: Record<string, CategoryMeta> = {
+  [ENGINEERING_DESIGN_CATEGORY]: ENGINEERING_DESIGN_META,
+  // Legacy rows stored under the old "Construction Management" name are shown as Engineering Design.
+  [LEGACY_CONSTRUCTION_CATEGORY]: ENGINEERING_DESIGN_META,
   "Local Development Planning": { short: "Dev Planning", icon: "\u{1F5FA}️", accent: "#34d399" },
 };
+
+/** User-facing category name (maps the legacy "Construction Management" value to "Engineering Design"). */
+function categoryLabel(category: string | null | undefined): string {
+  if (!category) return "";
+  return category === LEGACY_CONSTRUCTION_CATEGORY ? ENGINEERING_DESIGN_CATEGORY : category;
+}
+
+/** True when a stored category is one the Overview still offers (incl. its legacy name). */
+function isOfferedCategory(category: string): boolean {
+  return CATEGORIES.includes(category) || category === LEGACY_CONSTRUCTION_CATEGORY;
+}
 
 /** Neutral style for legacy rows whose category is no longer offered. */
 const LEGACY_CATEGORY_META: CategoryMeta = { short: "Other", icon: "\u{1F4C1}", accent: "#9fb0c9" };
@@ -247,8 +266,12 @@ export default function Home() {
                       </option>
                     ))}
                     {/* Legacy project with a retired category: keep its value selectable so editing doesn't crash or silently lose it. */}
-                    {form.category && !CATEGORIES.includes(form.category) && (
+                    {form.category && !isOfferedCategory(form.category) && (
                       <option value={form.category}>{form.category} (legacy)</option>
+                    )}
+                    {/* Editing a legacy "Construction Management" row: keep its stored value, show the new name. */}
+                    {form.category === LEGACY_CONSTRUCTION_CATEGORY && (
+                      <option value={LEGACY_CONSTRUCTION_CATEGORY}>{ENGINEERING_DESIGN_CATEGORY}</option>
                     )}
                   </select>
                 </FormRow>
@@ -384,14 +407,19 @@ function ProjectCard({
   onEdit: () => void;
   onDelete: () => void;
 }) {
+  const router = useRouter();
   const meta = categoryMeta(project.category);
+  const clickable = project.pillar === "construction";
 
   return (
-    <div style={{ ...styles.card, cursor: "default" }}>
+    <div
+      style={{ ...styles.card, cursor: clickable ? "pointer" : "default" }}
+      onClick={clickable ? () => router.push(`/construction/project/${project.id}`) : undefined}
+    >
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
         <div>
           <div style={{ fontSize: 11, color: meta.accent, fontWeight: 600, marginBottom: 4 }}>
-            {meta.icon} {project.category}
+            {meta.icon} {categoryLabel(project.category)}
           </div>
           <div style={{ fontSize: 16, fontWeight: 600 }}>{project.name}</div>
         </div>
@@ -455,6 +483,7 @@ function ProjectCard({
         >
           Delete
         </button>
+        {clickable && <span style={styles.openHint}>Open dashboard →</span>}
       </div>
     </div>
   );

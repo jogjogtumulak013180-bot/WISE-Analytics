@@ -40,18 +40,22 @@ export function createAuthedClient(accessToken: string) {
 export type SupabaseLike = typeof supabase;
 
 /**
- * Categories still offered on the Overview. Legacy wa_projects rows may still
- * carry retired categories ("Construction Management", "Municipal
- * Intelligence"); those rows are kept in the database and rendered with a
+ * Categories still offered on the Overview: "Engineering Design" (stored on
+ * legacy rows as "Construction Management") and "Local Development Planning".
+ * Legacy wa_projects rows may still carry the retired category "Municipal
+ * Intelligence"; those rows are kept in the database and rendered with a
  * neutral fallback style, so the category is typed as a plain string.
  */
 export type ProjectCategory = string;
 
 /** Retired categories that may still appear on legacy rows (no longer offered). */
 export const LEGACY_CATEGORIES: string[] = [
-  "Construction Management",
   "Municipal Intelligence",
 ];
+
+/** Stored category value written by the old "Construction Management" pillar title. */
+export const LEGACY_CONSTRUCTION_CATEGORY = "Construction Management";
+export const ENGINEERING_DESIGN_CATEGORY = "Engineering Design";
 
 export type ProjectStatus = "Planning" | "Ongoing" | "On Hold" | "Completed";
 
@@ -74,6 +78,7 @@ export interface WaProject {
 }
 
 export const CATEGORIES: ProjectCategory[] = [
+  "Engineering Design",
   "Local Development Planning",
 ];
 

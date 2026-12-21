@@ -4,12 +4,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ProjectCategory } from "../lib/supabase";
 import { TOTAL_CAPABILITY_COUNT } from "../lib/waterSystems";
+import { CONSTRUCTION_MANAGEMENT_TOTAL_COUNT } from "../lib/constructionManagement";
 import { DEV_PLANNING_TOTAL_COUNT } from "../lib/devPlanning";
 import { useAuth } from "./AuthGate";
 
 type View = "Overview" | ProjectCategory;
 
 const PRODUCT_LINKS = [
+  { href: "/construction", label: "Engineering Design", icon: "\u{1F3D7}️", accent: "#f59e0b", count: CONSTRUCTION_MANAGEMENT_TOTAL_COUNT },
   { href: "/dev-planning", label: "Dev Planning", icon: "\u{1F5FA}️", accent: "#34d399", count: DEV_PLANNING_TOTAL_COUNT },
   { href: "/water-systems", label: "Municipal Water Systems", icon: "\u{1F4A7}", accent: "#22d3ee", count: TOTAL_CAPABILITY_COUNT },
 ];
