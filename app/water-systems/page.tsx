@@ -7,7 +7,7 @@ const OPERATIONS_SERVICE = {
   id: "water-supply" as const,
   title: "Water System Operations",
   href: "/water-systems",
-  eyebrow: "WATER SUPPLY SYSTEM",
+  eyebrow: "WATER SYSTEM OPERATIONS",
   summary: "Network map and operations monitoring. Water figures are shown in CMD.",
   accent: "#22d3ee",
   icon: "\u{1F4A7}",

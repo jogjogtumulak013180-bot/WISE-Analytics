@@ -108,7 +108,7 @@ export default function ServiceDashboard({
           ) : (
             "WISE APP · "
           )}
-          {service.eyebrow}
+          {parentHref ? service.title : service.eyebrow}
         </div>
         <h1 style={styles.h1}>{service.title}</h1>
         <p style={styles.sub}>{service.summary}</p>
