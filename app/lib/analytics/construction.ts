@@ -1,4 +1,4 @@
-// Analytics for Construction Management (Project Delivery + Schedule & Cost Control).
+// Analytics for Construction Supervision (Project Delivery + Schedule & Cost Control).
 // Every figure here is DERIVED — computed server-side by Postgres views in
 // derived_pm/analytics_pm and reached through public.pm_* RPC wrappers (staging_pm/
 // core_pm/derived_pm/analytics_pm are not PostgREST-exposed schemas, so the app

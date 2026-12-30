@@ -16,7 +16,7 @@ const directCost = (r: Record<string, unknown>) => {
 
 export const CONSTRUCTION_DELIVERY_V1: TemplateDef = {
   code: "construction-delivery-v1",
-  title: "Engineering Design — Project Delivery Data Template v1",
+  title: "Construction Supervision — Project Delivery Data Template v1",
   pillar: "construction",
   subPillar: "project-delivery",
   fileName: "WISE_ConstructionDelivery_Template_v1.xlsx",
@@ -172,7 +172,7 @@ export const CONSTRUCTION_DELIVERY_V1: TemplateDef = {
 
 export const CONSTRUCTION_SCHEDULE_V1: TemplateDef = {
   code: "construction-schedule-v1",
-  title: "Engineering Design — Schedule & Cost Control Data Template v1",
+  title: "Construction Supervision — Schedule & Cost Control Data Template v1",
   pillar: "construction",
   subPillar: "schedule-cost-control",
   fileName: "WISE_ConstructionSchedule_Template_v1.xlsx",

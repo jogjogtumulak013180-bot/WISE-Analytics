@@ -30,7 +30,7 @@ export default function ConstructionProjectPage({ params }: { params: { id: stri
           <Link href="/" style={styles.crumbLink}>
             Overview
           </Link>{" "}
-          / Engineering Design
+          / Construction Supervision
         </div>
 
         {loading && <div style={styles.note}>Loading…</div>}

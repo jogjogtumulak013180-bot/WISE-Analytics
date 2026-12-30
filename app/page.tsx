@@ -7,7 +7,8 @@ import {
   CATEGORIES,
   STATUSES,
   LEGACY_CONSTRUCTION_CATEGORY,
-  ENGINEERING_DESIGN_CATEGORY,
+  LEGACY_ENGINEERING_DESIGN_CATEGORY,
+  CONSTRUCTION_SUPERVISION_CATEGORY,
   type WaProject,
   type ProjectCategory,
   type ProjectStatus,
@@ -16,24 +17,34 @@ import Sidebar from "./components/Sidebar";
 
 type CategoryMeta = { short: string; icon: string; accent: string };
 
-const ENGINEERING_DESIGN_META: CategoryMeta = { short: "Engineering Design", icon: "\u{1F3D7}️", accent: "#f59e0b" };
+const CONSTRUCTION_SUPERVISION_META: CategoryMeta = { short: "Construction Supervision", icon: "\u{1F3D7}️", accent: "#f59e0b" };
+
+const LEGACY_CONSTRUCTION_CATEGORIES = [
+  LEGACY_CONSTRUCTION_CATEGORY,
+  LEGACY_ENGINEERING_DESIGN_CATEGORY,
+];
 
 const CATEGORY_META: Record<string, CategoryMeta> = {
-  [ENGINEERING_DESIGN_CATEGORY]: ENGINEERING_DESIGN_META,
-  // Legacy rows stored under the old "Construction Management" name are shown as Engineering Design.
-  [LEGACY_CONSTRUCTION_CATEGORY]: ENGINEERING_DESIGN_META,
+  [CONSTRUCTION_SUPERVISION_CATEGORY]: CONSTRUCTION_SUPERVISION_META,
+  // Legacy rows stored under older construction pillar titles are shown as Construction Supervision.
+  [LEGACY_CONSTRUCTION_CATEGORY]: CONSTRUCTION_SUPERVISION_META,
+  [LEGACY_ENGINEERING_DESIGN_CATEGORY]: CONSTRUCTION_SUPERVISION_META,
   "Local Development Planning": { short: "Dev Planning", icon: "\u{1F5FA}️", accent: "#34d399" },
 };
 
-/** User-facing category name (maps the legacy "Construction Management" value to "Engineering Design"). */
+function isLegacyConstructionCategory(category: string): boolean {
+  return LEGACY_CONSTRUCTION_CATEGORIES.includes(category);
+}
+
+/** User-facing category name (maps older construction titles to "Construction Supervision"). */
 function categoryLabel(category: string | null | undefined): string {
   if (!category) return "";
-  return category === LEGACY_CONSTRUCTION_CATEGORY ? ENGINEERING_DESIGN_CATEGORY : category;
+  return isLegacyConstructionCategory(category) ? CONSTRUCTION_SUPERVISION_CATEGORY : category;
 }
 
 /** True when a stored category is one the Overview still offers (incl. its legacy name). */
 function isOfferedCategory(category: string): boolean {
-  return CATEGORIES.includes(category) || category === LEGACY_CONSTRUCTION_CATEGORY;
+  return CATEGORIES.includes(category) || isLegacyConstructionCategory(category);
 }
 
 /** Neutral style for legacy rows whose category is no longer offered. */
@@ -269,9 +280,9 @@ export default function Home() {
                     {form.category && !isOfferedCategory(form.category) && (
                       <option value={form.category}>{form.category} (legacy)</option>
                     )}
-                    {/* Editing a legacy "Construction Management" row: keep its stored value, show the new name. */}
-                    {form.category === LEGACY_CONSTRUCTION_CATEGORY && (
-                      <option value={LEGACY_CONSTRUCTION_CATEGORY}>{ENGINEERING_DESIGN_CATEGORY}</option>
+                    {/* Editing a legacy construction row: keep its stored value, show the new name. */}
+                    {isLegacyConstructionCategory(form.category) && (
+                      <option value={form.category}>{CONSTRUCTION_SUPERVISION_CATEGORY}</option>
                     )}
                   </select>
                 </FormRow>

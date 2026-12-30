@@ -11,7 +11,7 @@ import {
 } from "./devPlanningV1";
 
 const ALL: TemplateDef[] = [
-  // Engineering Design (internal pillar slug "construction")
+  // Construction Supervision (internal pillar slug "construction")
   CONSTRUCTION_DELIVERY_V1,
   CONSTRUCTION_SCHEDULE_V1,
   // Development Planning
@@ -36,7 +36,7 @@ export function templateForSubPillar(pillar: string, subPillar: string): Templat
   return ALL.find((t) => t.pillar === pillar && t.subPillar === subPillar) ?? null;
 }
 
-/** all templates for a pillar (e.g. Engineering Design / construction has two:
+/** all templates for a pillar (e.g. Construction Supervision / construction has two:
  *  Delivery + Schedule/Cost Control, both importable against the same project). */
 export function templatesForPillar(pillar: string): TemplateDef[] {
   return ALL.filter((t) => t.pillar === pillar);

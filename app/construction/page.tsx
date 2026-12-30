@@ -7,8 +7,8 @@ import {
 export default function ConstructionHub() {
   return (
     <CapabilityHub
-      eyebrow="ENGINEERING DESIGN · INTERNAL TOOL"
-      title="Engineering Design"
+      eyebrow="WISE APP · CONSTRUCTION SUPERVISION"
+      title="Construction Supervision"
       subtitle={`${CONSTRUCTION_MANAGEMENT_TOTAL_COUNT} capability areas covering project delivery through schedule and cost control — monitoring, contractor management, quality, safety, and documentation for active builds.`}
       groups={CONSTRUCTION_MANAGEMENT_GROUPS}
       basePath="/construction"
