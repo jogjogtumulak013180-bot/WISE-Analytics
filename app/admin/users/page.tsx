@@ -222,7 +222,7 @@ export default function UserManagementPage() {
             <div style={styles.eyebrow}>ADMIN · INTERNAL TOOL</div>
             <h1 style={styles.h1}>Users</h1>
             <div style={styles.headerSub}>
-              Create logins, change roles, reset passwords, and deactivate access for the Project Tracker.
+              Create logins, change roles, reset passwords, and deactivate access for WISE App.
             </div>
           </div>
           <button style={styles.newButton} onClick={() => setShowCreate(true)} type="button">

@@ -162,7 +162,7 @@ export function DashboardSections({ payload, loading }: { payload: Payload | nul
       {!loading && payload?.chart && payload.chart.series.some((s) => s.points.length > 0) && (
         <div style={styles.card}>
           <div style={styles.cardTitle}>{payload.chart.title}</div>
-          <Chart kind={payload.chart.kind} series={payload.chart.series} />
+          <Chart kind={payload.chart.kind} series={payload.chart.series} title={payload.chart.title} />
           <div style={styles.legend}>
             {payload.chart.series.map((s, i) => (
               <span key={s.name} style={{ marginRight: 14 }}>
@@ -216,7 +216,7 @@ export function DashboardSections({ payload, loading }: { payload: Payload | nul
   );
 }
 
-function Chart({ kind, series }: { kind: "line" | "bar"; series: Series[] }) {
+function Chart({ kind, series, title }: { kind: "line" | "bar"; series: Series[]; title?: string }) {
   const W = 900;
   const H = 360;
   const PAD = { l: 60, r: 20, t: 24, b: 40 };
@@ -266,7 +266,7 @@ function Chart({ kind, series }: { kind: "line" | "bar"; series: Series[] }) {
       viewBox={`0 0 ${W} ${H}`}
       preserveAspectRatio="xMidYMid meet"
       role="img"
-      aria-label="Projected and actual cumulative progress S-Curve"
+      aria-label={title ?? "Dashboard chart"}
       style={{ display: "block", width: "100%", height: "auto", minHeight: 340 }}
     >
       {ticks.map((t, i) => (

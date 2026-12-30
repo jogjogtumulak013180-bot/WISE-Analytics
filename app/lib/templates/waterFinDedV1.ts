@@ -12,7 +12,7 @@ export const WATER_FIN_V1: TemplateDef = {
   fileName: "WISE_WaterFinance_Template_v1.xlsx",
   projectFields: [
     { key: "reporting_year", label: "Reporting Year", kind: "number" },
-    { key: "barangays", label: "Barangays Served (one per line)", kind: "list" },
+    { key: "barangays", label: "Service areas (one per line)", kind: "list" },
     { key: "current_tariff", label: "Current Tariff (₱ per cu.m.)", kind: "number" },
   ],
   sheets: [
@@ -60,7 +60,7 @@ export const WATER_DED_V1: TemplateDef = {
   subPillar: "detailed-engineering-design",
   fileName: "WISE_WaterDED_Template_v1.xlsx",
   projectFields: [
-    { key: "barangays", label: "Barangays Covered (one per line)", kind: "list" },
+    { key: "barangays", label: "Service areas (one per line)", kind: "list" },
     { key: "design_period_years", label: "Design Period (years)", kind: "number" },
     { key: "lpcd", label: "Water Consumption (LCD)", kind: "number" },
   ],

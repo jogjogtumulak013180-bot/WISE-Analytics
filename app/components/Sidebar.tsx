@@ -2,69 +2,55 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ProjectCategory } from "../lib/supabase";
-import { TOTAL_CAPABILITY_COUNT } from "../lib/waterSystems";
-import { CONSTRUCTION_MANAGEMENT_TOTAL_COUNT } from "../lib/constructionManagement";
-import { DEV_PLANNING_TOTAL_COUNT } from "../lib/devPlanning";
+import { CORE_SERVICES, canAccessPath } from "../lib/services";
 import { useAuth } from "./AuthGate";
-
-type View = "Overview" | ProjectCategory;
-
-const PRODUCT_LINKS = [
-  { href: "/construction", label: "Engineering Design", icon: "\u{1F3D7}️", accent: "#f59e0b", count: CONSTRUCTION_MANAGEMENT_TOTAL_COUNT },
-  { href: "/dev-planning", label: "Dev Planning", icon: "\u{1F5FA}️", accent: "#34d399", count: DEV_PLANNING_TOTAL_COUNT },
-  { href: "/water-systems", label: "Municipal Water Systems", icon: "\u{1F4A7}", accent: "#22d3ee", count: TOTAL_CAPABILITY_COUNT },
-];
 
 interface SidebarProps {
   variant: "root" | "secondary";
-  activeView?: View;
-  onSelectView?: (view: View) => void;
+  activeView?: string;
+  onSelectView?: (view: string) => void;
   overviewCount?: number;
 }
 
-export default function Sidebar({ variant, activeView, onSelectView, overviewCount }: SidebarProps) {
+export default function Sidebar({ variant }: SidebarProps) {
   const pathname = usePathname();
   const { role, pillar, email, signOut } = useAuth();
-  const visibleLinks = role === "admin" ? PRODUCT_LINKS : PRODUCT_LINKS.filter((p) => p.href === `/${pillar}`);
+  const visibleLinks = CORE_SERVICES.filter((service) => canAccessPath(role, pillar, service.href));
 
   return (
     <header style={styles.navbar}>
       <div style={styles.row}>
-        <div style={styles.brandRow}>
-          <img src="/logo.png" alt="WISE Analytics — Intelligence for Better Decisions" style={styles.brandMark} />
-          <div style={styles.brandTextWrap}>
-            <span style={styles.brandLabel}>Project Tracker</span>
-            <span style={styles.brandDot} />
+        <Link href="/" style={{ textDecoration: "none" }}>
+          <div style={styles.brandRow}>
+            <img src="/logo.png" alt="WISE Analytics — Intelligence for Better Decisions" style={styles.brandMark} />
+            <div style={styles.brandTextWrap}>
+              <span style={styles.brandLabel}>WISE App</span>
+              <span style={styles.brandDot} />
+            </div>
           </div>
-        </div>
+        </Link>
 
         <nav style={styles.pillRow}>
-          {variant === "root" ? (
-            <button
-              onClick={() => onSelectView?.("Overview")}
-              style={pillStyle(activeView === "Overview", "var(--teal-400)")}
-            >
-              <span>Overview</span>
-              <span style={styles.pillCount}>{overviewCount ?? 0}</span>
-            </button>
-          ) : (
-            <Link href="/" style={{ textDecoration: "none" }}>
-              <div style={pillStyle(pathname === "/", "var(--teal-400)")}>
-                <span>Overview</span>
-              </div>
-            </Link>
-          )}
+          <Link href="/" style={{ textDecoration: "none" }}>
+            <div style={pillStyle(pathname === "/", "var(--teal-400)")}>
+              <span>Home</span>
+            </div>
+          </Link>
 
-          {visibleLinks.map((p) => (
-            <Link key={p.href} href={p.href} style={{ textDecoration: "none" }}>
-              <div style={pillStyle(pathname?.startsWith(p.href) ?? false, p.accent)}>
-                <span style={{ fontSize: 14 }}>{p.icon}</span>
-                <span>{p.label}</span>
-                <span style={styles.pillCount}>{p.count}</span>
-              </div>
-            </Link>
-          ))}
+          {visibleLinks.map((service) => {
+            const active =
+              service.href === "/water-supply"
+                ? pathname?.startsWith("/water-supply") || pathname?.startsWith("/water-systems")
+                : pathname?.startsWith(service.href) ?? false;
+            return (
+              <Link key={service.href} href={service.href} style={{ textDecoration: "none" }}>
+                <div style={pillStyle(!!active, service.accent)}>
+                  <span style={{ fontSize: 14 }}>{service.icon}</span>
+                  <span>{service.title}</span>
+                </div>
+              </Link>
+            );
+          })}
 
           {role === "admin" && (
             <Link href="/admin/users" style={{ textDecoration: "none" }}>
@@ -161,14 +147,6 @@ const styles: Record<string, React.CSSProperties> = {
     gap: 6,
     justifyContent: "flex-end",
     flexShrink: 0,
-  },
-  pillCount: {
-    fontSize: 10,
-    fontWeight: 700,
-    color: "inherit",
-    background: "rgba(255,255,255,0.08)",
-    borderRadius: 10,
-    padding: "1px 7px",
   },
   userRow: {
     display: "inline-flex",

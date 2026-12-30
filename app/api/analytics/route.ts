@@ -33,7 +33,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(payload);
   }
 
-  // Engineering Design (internal pillar slug "construction").
+  // WISE App (internal pillar slug "construction").
   if (pillar === "construction") {
     const payload = await computeConstruction(item, project, db);
     return NextResponse.json(payload);

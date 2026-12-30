@@ -12,12 +12,10 @@ export interface PillarDef {
 
 export const PILLARS: PillarDef[] = [
   {
-    // Display name renamed to "Engineering Design"; slug "construction" and
-    // basePath "/construction" are kept so existing Supabase rows
-    // (wa_projects.pillar = 'construction', profiles.pillar) and the
-    // staging_pm/core_pm RPCs keep working unchanged.
+    // Service title is "WISE App". Slug "construction" and basePath
+    // "/construction" stay so existing rows and RPCs keep working.
     slug: "construction",
-    title: "Engineering Design",
+    title: "WISE App",
     basePath: "/construction",
     groups: CONSTRUCTION_MANAGEMENT_GROUPS,
   },
@@ -29,7 +27,7 @@ export const PILLARS: PillarDef[] = [
   },
   {
     slug: "water-systems",
-    title: "Municipal Water Systems",
+    title: "Water System Operations",
     basePath: "/water-systems",
     groups: WATER_SYSTEM_GROUPS,
   },

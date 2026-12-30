@@ -1,14 +1,36 @@
-import CapabilityHub from "../components/CapabilityHub";
-import { WATER_SYSTEM_GROUPS, TOTAL_CAPABILITY_COUNT } from "../lib/waterSystems";
+"use client";
 
-export default function WaterSystemsHub() {
+import ServiceDashboard from "../components/ServiceDashboard";
+import { WATER_OPERATIONS_TOOL_GROUPS } from "../lib/waterSystems";
+
+const OPERATIONS_SERVICE = {
+  id: "water-supply" as const,
+  title: "Water System Operations",
+  href: "/water-systems",
+  eyebrow: "WATER SYSTEM OPERATIONS",
+  summary: "Network map and operations monitoring. Water figures are shown in CMD.",
+  accent: "#22d3ee",
+  icon: "\u{1F4A7}",
+  pillar: "water-systems" as const,
+  roadmap: "Production, consumption, NRW, leaks, reservoirs, sources, and the GIS map are available here.",
+};
+
+export default function WaterSystemOperationsDashboard() {
+  const tools = WATER_OPERATIONS_TOOL_GROUPS.flatMap((group) =>
+    group.items.map((item) => ({
+      href: `/water-systems/${group.slug}/${item.slug}`,
+      title: item.title,
+      group: group.title,
+    }))
+  );
+
   return (
-    <CapabilityHub
-      eyebrow="MUNICIPAL WATER SYSTEMS · INTERNAL TOOL"
-      title="Municipal Water Systems"
-      subtitle={`${TOTAL_CAPABILITY_COUNT} capability areas covering detailed engineering design and full utility operations — from network design and hydraulic simulation through monitoring, assets, customer service, financial operations, and regulatory reporting.`}
-      groups={WATER_SYSTEM_GROUPS}
-      basePath="/water-systems"
+    <ServiceDashboard
+      service={OPERATIONS_SERVICE}
+      tools={tools}
+      parentHref="/water-supply"
+      parentLabel="Water Supply System"
+      emptyHint="No water operations projects are recorded yet. Import an operations workbook to populate the monitoring dashboards."
     />
   );
 }

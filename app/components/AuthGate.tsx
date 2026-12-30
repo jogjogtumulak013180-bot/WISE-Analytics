@@ -156,7 +156,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
       <div style={styles.centerScreen}>
         <form onSubmit={handleLogin} style={styles.card}>
           <img src="/logo.png" alt="WISE Analytics" style={styles.logo} />
-          <div style={styles.title}>Project Tracker</div>
+          <div style={styles.title}>WISE App</div>
           <div style={styles.sub}>Sign in to continue</div>
 
           <label style={styles.label}>
