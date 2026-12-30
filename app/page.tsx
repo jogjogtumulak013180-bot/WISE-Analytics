@@ -8,43 +8,54 @@ import {
   STATUSES,
   LEGACY_CONSTRUCTION_CATEGORY,
   LEGACY_ENGINEERING_DESIGN_CATEGORY,
-  CONSTRUCTION_SUPERVISION_CATEGORY,
+  LEGACY_CONSTRUCTION_SUPERVISION_CATEGORY,
+  WISE_APP_CATEGORY,
+  LEGACY_DEV_PLANNING_CATEGORY,
+  DEV_PLANNING_CATEGORY,
   type WaProject,
   type ProjectCategory,
   type ProjectStatus,
 } from "./lib/supabase";
 import Sidebar from "./components/Sidebar";
+import { CORE_SERVICES } from "./lib/services";
+import Link from "next/link";
 
 type CategoryMeta = { short: string; icon: string; accent: string };
 
-const CONSTRUCTION_SUPERVISION_META: CategoryMeta = { short: "Construction Supervision", icon: "\u{1F3D7}️", accent: "#f59e0b" };
+const WISE_APP_META: CategoryMeta = { short: "WISE App", icon: "\u{1F3D7}️", accent: "#f59e0b" };
 
 const LEGACY_CONSTRUCTION_CATEGORIES = [
   LEGACY_CONSTRUCTION_CATEGORY,
   LEGACY_ENGINEERING_DESIGN_CATEGORY,
+  LEGACY_CONSTRUCTION_SUPERVISION_CATEGORY,
 ];
 
 const CATEGORY_META: Record<string, CategoryMeta> = {
-  [CONSTRUCTION_SUPERVISION_CATEGORY]: CONSTRUCTION_SUPERVISION_META,
-  // Legacy rows stored under older construction pillar titles are shown as Construction Supervision.
-  [LEGACY_CONSTRUCTION_CATEGORY]: CONSTRUCTION_SUPERVISION_META,
-  [LEGACY_ENGINEERING_DESIGN_CATEGORY]: CONSTRUCTION_SUPERVISION_META,
-  "Local Development Planning": { short: "Dev Planning", icon: "\u{1F5FA}️", accent: "#34d399" },
+  [WISE_APP_CATEGORY]: WISE_APP_META,
+  [LEGACY_CONSTRUCTION_CATEGORY]: WISE_APP_META,
+  [LEGACY_ENGINEERING_DESIGN_CATEGORY]: WISE_APP_META,
+  [LEGACY_CONSTRUCTION_SUPERVISION_CATEGORY]: WISE_APP_META,
+  [DEV_PLANNING_CATEGORY]: { short: "Development Planning", icon: "\u{1F5FA}️", accent: "#34d399" },
+  [LEGACY_DEV_PLANNING_CATEGORY]: { short: "Development Planning", icon: "\u{1F5FA}️", accent: "#34d399" },
 };
 
 function isLegacyConstructionCategory(category: string): boolean {
   return LEGACY_CONSTRUCTION_CATEGORIES.includes(category);
 }
 
-/** User-facing category name (maps older construction titles to "Construction Supervision"). */
 function categoryLabel(category: string | null | undefined): string {
   if (!category) return "";
-  return isLegacyConstructionCategory(category) ? CONSTRUCTION_SUPERVISION_CATEGORY : category;
+  if (isLegacyConstructionCategory(category)) return WISE_APP_CATEGORY;
+  if (category === LEGACY_DEV_PLANNING_CATEGORY) return DEV_PLANNING_CATEGORY;
+  return category;
 }
 
-/** True when a stored category is one the Overview still offers (incl. its legacy name). */
 function isOfferedCategory(category: string): boolean {
-  return CATEGORIES.includes(category) || isLegacyConstructionCategory(category);
+  return (
+    CATEGORIES.includes(category) ||
+    isLegacyConstructionCategory(category) ||
+    category === LEGACY_DEV_PLANNING_CATEGORY
+  );
 }
 
 /** Neutral style for legacy rows whose category is no longer offered. */
@@ -198,20 +209,38 @@ export default function Home() {
 
   return (
     <div style={styles.shell}>
-      <Sidebar variant="root" activeView="Overview" overviewCount={overallStats.total} />
+      <Sidebar variant="root" />
 
       <main style={styles.main}>
         <header style={styles.header}>
           <div>
-            <div style={styles.eyebrow}>ALL PROJECTS · CROSS SERVICE LINE</div>
-            <h1 style={styles.h1}>All Projects</h1>
+            <div style={styles.eyebrow}>WISE APP · CORE SERVICES</div>
+            <h1 style={styles.h1}>WISE App</h1>
             <div style={styles.headerSub}>
-              Everything you&rsquo;re working on, across every service line.
+              Open a core service dashboard, or continue with the projects below.
             </div>
           </div>
           <button style={styles.primaryBtn} onClick={() => openNewForm()}>
             + New Project
           </button>
+        </header>
+
+        <section style={styles.serviceGrid}>
+          {CORE_SERVICES.map((service) => (
+            <Link key={service.id} href={service.href} style={{ ...styles.serviceCard, borderColor: service.accent }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: service.accent, marginBottom: 8 }}>
+                {service.icon} {service.title}
+              </div>
+              <div style={{ fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.45 }}>{service.summary}</div>
+            </Link>
+          ))}
+        </section>
+
+        <header style={{ ...styles.header, marginBottom: 20 }}>
+          <div>
+            <div style={styles.eyebrow}>PROJECTS</div>
+            <h2 style={{ ...styles.h2, fontSize: 22 }}>All Projects</h2>
+          </div>
         </header>
 
         {errorMsg && <div style={styles.errorBanner}>{errorMsg}</div>}
@@ -257,7 +286,7 @@ export default function Home() {
                   style={styles.input}
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  placeholder="e.g. Barangay San Isidro Road Widening"
+                  placeholder="e.g. Hillside Road Widening"
                   required
                 />
               </FormRow>
@@ -282,7 +311,10 @@ export default function Home() {
                     )}
                     {/* Editing a legacy construction row: keep its stored value, show the new name. */}
                     {isLegacyConstructionCategory(form.category) && (
-                      <option value={form.category}>{CONSTRUCTION_SUPERVISION_CATEGORY}</option>
+                      <option value={form.category}>{WISE_APP_CATEGORY}</option>
+                    )}
+                    {form.category === LEGACY_DEV_PLANNING_CATEGORY && (
+                      <option value={LEGACY_DEV_PLANNING_CATEGORY}>{DEV_PLANNING_CATEGORY}</option>
                     )}
                   </select>
                 </FormRow>
@@ -309,7 +341,7 @@ export default function Home() {
                     style={styles.input}
                     value={form.client}
                     onChange={(e) => setForm({ ...form, client: e.target.value })}
-                    placeholder="e.g. LGU Municipality of..."
+                    placeholder="e.g. Client name"
                   />
                 </FormRow>
                 <FormRow label="Location">
@@ -535,6 +567,21 @@ const styles: Record<string, React.CSSProperties> = {
   h1: { fontSize: 48, fontWeight: 800, margin: 0, letterSpacing: -1 },
   h2: { fontSize: 18, fontWeight: 700, margin: "0 0 16px" },
   headerSub: { fontSize: 14, color: "var(--text-secondary)", marginTop: 10 },
+  serviceGrid: {
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+    gap: 12,
+    marginBottom: 36,
+  },
+  serviceCard: {
+    display: "block",
+    background: "var(--navy-900)",
+    border: "1px solid var(--border)",
+    borderRadius: 12,
+    padding: 18,
+    textDecoration: "none",
+    color: "inherit",
+  },
   primaryBtn: {
     background: "linear-gradient(135deg, var(--teal-500), var(--cyan-400))",
     color: "var(--navy-950)",

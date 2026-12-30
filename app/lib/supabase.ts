@@ -40,12 +40,13 @@ export function createAuthedClient(accessToken: string) {
 export type SupabaseLike = typeof supabase;
 
 /**
- * Categories still offered on the Overview: "Construction Supervision"
- * (legacy rows may still store "Construction Management" or "Engineering
- * Design") and "Local Development Planning". Legacy wa_projects rows may
- * still carry the retired category "Municipal Intelligence"; those rows are
- * kept in the database and rendered with a neutral fallback style, so the
- * category is typed as a plain string.
+ * Categories still offered on Home: "WISE App" (legacy rows may still store
+ * "Construction Management", "Engineering Design", or "Construction
+ * Supervision") and "Development Planning" (legacy rows may store "Local
+ * Development Planning"). Legacy wa_projects rows may still carry the retired
+ * category "Municipal Intelligence"; those rows are kept in the database and
+ * rendered with a neutral fallback style, so the category is typed as a plain
+ * string.
  */
 export type ProjectCategory = string;
 
@@ -58,7 +59,10 @@ export const LEGACY_CATEGORIES: string[] = [
 export const LEGACY_CONSTRUCTION_CATEGORY = "Construction Management";
 /** Stored category value written while the pillar was titled "Engineering Design". */
 export const LEGACY_ENGINEERING_DESIGN_CATEGORY = "Engineering Design";
-export const CONSTRUCTION_SUPERVISION_CATEGORY = "Construction Supervision";
+export const LEGACY_CONSTRUCTION_SUPERVISION_CATEGORY = "Construction Supervision";
+export const WISE_APP_CATEGORY = "WISE App";
+export const LEGACY_DEV_PLANNING_CATEGORY = "Local Development Planning";
+export const DEV_PLANNING_CATEGORY = "Development Planning";
 
 export type ProjectStatus = "Planning" | "Ongoing" | "On Hold" | "Completed";
 
@@ -81,8 +85,8 @@ export interface WaProject {
 }
 
 export const CATEGORIES: ProjectCategory[] = [
-  "Construction Supervision",
-  "Local Development Planning",
+  "WISE App",
+  "Development Planning",
 ];
 
 export const STATUSES: ProjectStatus[] = [

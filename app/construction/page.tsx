@@ -1,17 +1,23 @@
-import CapabilityHub from "../components/CapabilityHub";
-import {
-  CONSTRUCTION_MANAGEMENT_GROUPS,
-  CONSTRUCTION_MANAGEMENT_TOTAL_COUNT,
-} from "../lib/constructionManagement";
+"use client";
 
-export default function ConstructionHub() {
+import ServiceDashboard from "../components/ServiceDashboard";
+import { CONSTRUCTION_MANAGEMENT_GROUPS } from "../lib/constructionManagement";
+import { findService } from "../lib/services";
+
+export default function WiseAppServiceDashboard() {
+  const tools = CONSTRUCTION_MANAGEMENT_GROUPS.flatMap((group) =>
+    group.items.map((item) => ({
+      href: `/construction/${group.slug}/${item.slug}`,
+      title: item.title,
+      group: group.title,
+    }))
+  );
+
   return (
-    <CapabilityHub
-      eyebrow="WISE APP · CONSTRUCTION SUPERVISION"
-      title="Construction Supervision"
-      subtitle={`${CONSTRUCTION_MANAGEMENT_TOTAL_COUNT} capability areas covering project delivery through schedule and cost control — monitoring, contractor management, quality, safety, and documentation for active builds.`}
-      groups={CONSTRUCTION_MANAGEMENT_GROUPS}
-      basePath="/construction"
+    <ServiceDashboard
+      service={findService("wise-app")}
+      tools={tools}
+      emptyHint="No WISE App projects are recorded yet. Open a project to use progress, S-curve, billing, and variation orders."
     />
   );
 }

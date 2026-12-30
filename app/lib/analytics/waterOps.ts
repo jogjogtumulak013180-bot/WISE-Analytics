@@ -1,4 +1,4 @@
-// Analytics for Municipal Water Systems / Operations Monitoring.
+// Analytics for Water System Operations. Water volumes are reported in CMD.
 // One water-ops-v1 import populates all 10 item dashboards.
 // All figures are DERIVED here from core tables — never stored.
 
@@ -54,6 +54,30 @@ const fmt = (n: number, d = 0) =>
 const monthLabel = (period: string) =>
   new Date(period + "T00:00:00").toLocaleString("en", { month: "short" });
 
+function daysInPeriod(period: string): number {
+  const d = new Date(period + "T00:00:00");
+  if (Number.isNaN(d.getTime())) return 30;
+  return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+}
+
+function toCmd(volume: number, period: string): number {
+  return volume / daysInPeriod(period);
+}
+
+function avgCmd(byPeriod: Map<string, number>): number | null {
+  if (byPeriod.size === 0) return null;
+  let volume = 0;
+  let days = 0;
+  for (const [period, value] of byPeriod) {
+    volume += value;
+    days += daysInPeriod(period);
+  }
+  return days > 0 ? volume / days : null;
+}
+
+const cmd = (n: number | null | undefined, d = 1) =>
+  n === null || n === undefined || !Number.isFinite(n) ? "—" : `${fmt(n, d)} CMD`;
+
 function sumBy<T>(rows: T[], key: (r: T) => string, val: (r: T) => number): Map<string, number> {
   const m = new Map<string, number>();
   for (const r of rows) m.set(key(r), (m.get(key(r)) ?? 0) + val(r));
@@ -64,7 +88,8 @@ function seriesByGroup<T>(
   rows: T[],
   group: (r: T) => string,
   period: (r: T) => string,
-  val: (r: T) => number
+  val: (r: T) => number,
+  asCmd = false
 ): Series[] {
   const groups = new Map<string, Map<string, number>>();
   for (const r of rows) {
@@ -76,7 +101,10 @@ function seriesByGroup<T>(
     name,
     points: Array.from(m.entries())
       .sort(([a], [b]) => a.localeCompare(b))
-      .map(([p, v]) => ({ x: monthLabel(p), y: Math.round(v) })),
+      .map(([p, v]) => ({
+        x: monthLabel(p),
+        y: asCmd ? Math.round(toCmd(v, p) * 10) / 10 : Math.round(v),
+      })),
   }));
 }
 
@@ -103,20 +131,20 @@ export async function computeWaterOps(
       const top = Array.from(bySource.entries()).sort((a, b) => b[1] - a[1]);
       return {
         kpis: [
-          { label: "Total Production", value: `${fmt(totalProd)} cu.m.` },
+          { label: "Avg. Production", value: cmd(avgCmd(prodByPeriod)) },
           { label: "Months Reported", value: String(prodByPeriod.size) },
           { label: "Sources", value: String(bySource.size) },
           { label: "Top Source", value: top[0] ? `${top[0][0]} (${fmt((top[0][1] / totalProd) * 100)}%)` : "—" },
         ],
         chart: {
-          title: "Monthly production by source (cu.m.)",
+          title: "Average daily production by source (CMD)",
           kind: "line",
-          series: seriesByGroup(prod, (r) => r.source, (r) => r.period, (r) => r.volume_cum),
+          series: seriesByGroup(prod, (r) => r.source, (r) => r.period, (r) => r.volume_cum, true),
         },
         table: {
           title: "Production by source",
-          columns: ["Source", "Total (cu.m.)", "Share"],
-          rows: top.map(([s, v]) => [s, fmt(v), `${fmt((v / totalProd) * 100, 1)}%`]),
+          columns: ["Source", "Share"],
+          rows: top.map(([s, v]) => [s, `${fmt((v / totalProd) * 100, 1)}%`]),
         },
       };
     }
@@ -127,30 +155,30 @@ export async function computeWaterOps(
       const top = Array.from(byBrgy.entries()).sort((a, b) => b[1] - a[1]);
       return {
         kpis: [
-          { label: "Total Consumption", value: `${fmt(totalCons)} cu.m.` },
-          { label: "Barangays", value: String(byBrgy.size) },
+          { label: "Avg. Consumption", value: cmd(avgCmd(consByPeriod)) },
+          { label: "Service areas", value: String(byBrgy.size) },
           { label: "Top Consumer", value: top[0] ? `${top[0][0]} (${fmt((top[0][1] / totalCons) * 100)}%)` : "—" },
           {
-            label: "Avg Monthly",
-            value: consByPeriod.size ? `${fmt(totalCons / consByPeriod.size)} cu.m.` : "—",
+            label: "Avg. daily",
+            value: cmd(avgCmd(consByPeriod)),
           },
         ],
         chart: {
-          title: "Total monthly consumption (cu.m.)",
+          title: "Average daily consumption (CMD)",
           kind: "bar",
           series: [
             {
               name: "Consumption",
               points: Array.from(consByPeriod.entries())
                 .sort(([a], [b]) => a.localeCompare(b))
-                .map(([p, v]) => ({ x: monthLabel(p), y: Math.round(v) })),
+                .map(([p, v]) => ({ x: monthLabel(p), y: Math.round(toCmd(v, p) * 10) / 10 })),
             },
           ],
         },
         table: {
-          title: "Consumption by barangay",
-          columns: ["Barangay", "Total (cu.m.)", "Share"],
-          rows: top.map(([b, v]) => [b, fmt(v), `${fmt((v / totalCons) * 100, 1)}%`]),
+          title: "Consumption by service area",
+          columns: ["Service area", "Share"],
+          rows: top.map(([b, v]) => [b, `${fmt((v / totalCons) * 100, 1)}%`]),
         },
       };
     }
@@ -168,14 +196,14 @@ export async function computeWaterOps(
       const totalNrw = totalProd - totalCons;
       return {
         kpis: [
-          { label: "Water Losses (NRW)", value: `${fmt(totalNrw)} cu.m.` },
+          { label: "Water Losses (NRW)", value: cmd(avgCmd(new Map(nrwPts.map((x) => [x.p, x.nrw])))) },
           {
             label: "NRW %",
             value: totalProd > 0 ? `${fmt((totalNrw / totalProd) * 100, 1)}%` : "—",
             hint: "PWWA benchmark: ≤ 25%",
           },
-          { label: "Production", value: `${fmt(totalProd)} cu.m.` },
-          { label: "Consumption", value: `${fmt(totalCons)} cu.m.` },
+          { label: "Production", value: cmd(avgCmd(prodByPeriod)) },
+          { label: "Consumption", value: cmd(avgCmd(consByPeriod)) },
         ],
         chart: {
           title: "NRW % by month",
@@ -186,12 +214,12 @@ export async function computeWaterOps(
         },
         table: {
           title: "Monthly water balance",
-          columns: ["Month", "Production", "Consumption", "NRW (cu.m.)", "NRW %"],
+          columns: ["Month", "Production (CMD)", "Consumption (CMD)", "NRW (CMD)", "NRW %"],
           rows: nrwPts.map((x) => [
             monthLabel(x.p),
-            fmt(prodByPeriod.get(x.p) ?? 0),
-            fmt(consByPeriod.get(x.p) ?? 0),
-            fmt(x.nrw),
+            fmt(toCmd(prodByPeriod.get(x.p) ?? 0, x.p), 1),
+            fmt(toCmd(consByPeriod.get(x.p) ?? 0, x.p), 1),
+            fmt(toCmd(x.nrw, x.p), 1),
             `${fmt(x.pct, 1)}%`,
           ]),
         },
@@ -269,13 +297,13 @@ export async function computeWaterOps(
       return {
         kpis: entries.slice(0, 4).map(([s, v]) => ({
           label: s,
-          value: `${fmt(v)} cu.m.`,
+          value: cmd(avgCmd(new Map(prod.filter((r) => r.source === s).map((r) => [r.period, r.volume_cum])))),
           hint: `${fmt((v / totalProd) * 100, 1)}% of production`,
         })),
         chart: {
-          title: "Source production profile (cu.m.)",
+          title: "Source production profile (CMD)",
           kind: "line",
-          series: seriesByGroup(prod, (r) => r.source, (r) => r.period, (r) => r.volume_cum),
+          series: seriesByGroup(prod, (r) => r.source, (r) => r.period, (r) => r.volume_cum, true),
         },
       };
     }
@@ -367,38 +395,32 @@ export async function computeWaterOps(
     case "operations-dashboard": {
       if (prod.length === 0 && cons.length === 0) return { kpis: [], note: EMPTY_NOTE };
       const totalNrw = totalProd - totalCons;
-      const power = costs.filter((c) => c.cost_type === "power");
-      const totalPower = power.reduce((s, r) => s + r.amount, 0);
       const openLeaks = leaks.filter((l) => l.status !== "repaired").length;
       return {
         kpis: [
-          { label: "Production", value: `${fmt(totalProd)} cu.m.` },
-          { label: "Consumption", value: `${fmt(totalCons)} cu.m.` },
+          { label: "Production", value: cmd(avgCmd(prodByPeriod)) },
+          { label: "Consumption", value: cmd(avgCmd(consByPeriod)) },
           {
             label: "NRW %",
             value: totalProd > 0 ? `${fmt((totalNrw / totalProd) * 100, 1)}%` : "—",
           },
-          {
-            label: "Power ₱/cu.m.",
-            value: totalCons > 0 ? `₱ ${fmt(totalPower / totalCons, 2)}` : "—",
-          },
           { label: "Open Leaks", value: String(openLeaks) },
         ],
         chart: {
-          title: "Production vs Consumption (cu.m.)",
+          title: "Production vs Consumption (CMD)",
           kind: "line",
           series: [
             {
               name: "Production",
               points: Array.from(prodByPeriod.entries())
                 .sort(([a], [b]) => a.localeCompare(b))
-                .map(([p, v]) => ({ x: monthLabel(p), y: Math.round(v) })),
+                .map(([p, v]) => ({ x: monthLabel(p), y: Math.round(toCmd(v, p) * 10) / 10 })),
             },
             {
               name: "Consumption",
               points: Array.from(consByPeriod.entries())
                 .sort(([a], [b]) => a.localeCompare(b))
-                .map(([p, v]) => ({ x: monthLabel(p), y: Math.round(v) })),
+                .map(([p, v]) => ({ x: monthLabel(p), y: Math.round(toCmd(v, p) * 10) / 10 })),
             },
           ],
         },

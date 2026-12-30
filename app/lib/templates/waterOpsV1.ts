@@ -1,6 +1,6 @@
 import type { TemplateDef } from "./types";
 
-// water-ops-v1 — Municipal Water Systems / Operations Monitoring.
+// water-ops-v1 — Water System Operations / Operations Monitoring.
 // One workbook populates all 10 Operations Monitoring item dashboards.
 // Sheet shapes are grounded in Files/Municipal Water Supply System/
 // Waterworks_Operation_2025.xlsx (wide month columns, per source / barangay).
@@ -14,7 +14,7 @@ export const WATER_OPS_V1: TemplateDef = {
   projectFields: [
     { key: "reporting_year", label: "Reporting Year", kind: "number" },
     { key: "sources", label: "Water Sources (one per line)", kind: "list" },
-    { key: "barangays", label: "Barangays Served (one per line)", kind: "list" },
+    { key: "barangays", label: "Service areas (one per line)", kind: "list" },
   ],
   sheets: [
     {

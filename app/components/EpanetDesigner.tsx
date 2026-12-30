@@ -285,11 +285,11 @@ export default function EpanetDesigner() {
 
       <Section title="Junctions">
         <Table
-          headers={["ID", "Elevation (m)", "Demand (LPS)", ""]}
+          headers={["ID", "Elevation (m)", "Demand (CMD)", ""]}
           rows={junctions.map((j, i) => [
             <input key="id" style={styles.input} value={j.id} onChange={(e) => updateJunction(i, { id: e.target.value })} />,
             <input key="elev" type="number" style={styles.input} value={j.elevation} onChange={(e) => updateJunction(i, { elevation: Number(e.target.value) })} />,
-            <input key="dem" type="number" style={styles.input} value={j.demand} onChange={(e) => updateJunction(i, { demand: Number(e.target.value) })} />,
+            <input key="dem" type="number" style={styles.input} value={Number((j.demand * 86.4).toFixed(2))} onChange={(e) => updateJunction(i, { demand: Number(e.target.value) / 86.4 })} />,
             <button key="del" style={styles.deleteBtn} onClick={() => setJunctions((p) => p.filter((_, idx) => idx !== i))}>
               Remove
             </button>,
@@ -327,8 +327,8 @@ export default function EpanetDesigner() {
       {junctionResults && (
         <Section title="Results — Junctions">
           <Table
-            headers={["ID", "Elevation (m)", "Demand (LPS)", "Pressure (m)", "Hydraulic Head (m)"]}
-            rows={junctionResults.map((r) => [r.id, r.elevation, r.demand, r.pressure, r.computedHead])}
+            headers={["ID", "Elevation (m)", "Demand (CMD)", "Pressure (m)", "Hydraulic Head (m)"]}
+            rows={junctionResults.map((r) => [r.id, r.elevation, Number((Number(r.demand) * 86.4).toFixed(2)), r.pressure, r.computedHead])}
           />
         </Section>
       )}
@@ -336,8 +336,8 @@ export default function EpanetDesigner() {
       {pipeResults && (
         <Section title="Results — Pipes">
           <Table
-            headers={["ID", "Length (m)", "Diameter (mm)", "Flow (LPS)", "Velocity (m/s)", "Headloss (m)"]}
-            rows={pipeResults.map((r) => [r.id, r.length, r.diameter, r.flow, r.velocity, r.headloss])}
+            headers={["ID", "Length (m)", "Diameter (mm)", "Flow (CMD)", "Velocity (m/s)", "Headloss (m)"]}
+            rows={pipeResults.map((r) => [r.id, r.length, r.diameter, Number((Number(r.flow) * 86.4).toFixed(2)), r.velocity, r.headloss])}
           />
         </Section>
       )}

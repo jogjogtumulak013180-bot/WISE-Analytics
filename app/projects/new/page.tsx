@@ -142,13 +142,13 @@ function NewProjectForm() {
               value={location}
               onChange={(e) => setLocation(e.target.value)}
               style={styles.input}
-              placeholder="e.g., Sogod, Cebu"
+              placeholder="e.g., site location"
             />
           </label>
         </div>
         <div style={styles.row2}>
           <label style={styles.label}>
-            Client / LGU
+            Client
             <input value={client} onChange={(e) => setClient(e.target.value)} style={styles.input} />
           </label>
           <label style={styles.label}>

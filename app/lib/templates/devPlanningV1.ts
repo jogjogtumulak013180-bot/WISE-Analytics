@@ -13,7 +13,7 @@ export const DP_WSSMP_V1: TemplateDef = {
   subPillar: "water-supply-sanitation-master-plan",
   fileName: "WISE_WSSMP_Template_v1.xlsx",
   projectFields: [
-    { key: "barangays", label: "Barangays (one per line)", kind: "list" },
+    { key: "barangays", label: "Service areas (one per line)", kind: "list" },
     { key: "base_year", label: "Base Year", kind: "number" },
     { key: "planning_horizon_years", label: "Planning Horizon (years)", kind: "number" },
   ],
@@ -53,7 +53,7 @@ export const DP_WSSMP_V1: TemplateDef = {
         { key: "funding_source", header: "FUNDING SOURCE", type: "text", required: false },
         { key: "priority_score", header: "PRIORITY SCORE", type: "number", required: false, min: 0, max: 100 },
       ],
-      exampleRows: [["Transmission line upgrade, Binaliw", "short-term", 2026, 12500000, "LGU + LWUA loan", 85]],
+      exampleRows: [["Transmission line upgrade", "short-term", 2026, 12500000, "Owner funds", 85]],
     },
   ],
 };
@@ -148,7 +148,7 @@ export const DP_PREFS_V1: TemplateDef = {
   subPillar: "pre-feasibility-study",
   fileName: "WISE_PreFS_Template_v1.xlsx",
   projectFields: [
-    { key: "barangays", label: "Target Barangays (one per line)", kind: "list" },
+    { key: "barangays", label: "Target service areas (one per line)", kind: "list" },
   ],
   sheets: [
     {

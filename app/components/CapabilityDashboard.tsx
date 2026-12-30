@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Sidebar from "./Sidebar";
 import type { CapabilityGroup, CapabilityItem } from "../lib/waterSystems";
-import { PILLARS } from "../lib/pillars";
+import { canAccessPath, homePathForPillar } from "../lib/services";
 import { useAuth } from "./AuthGate";
 
 interface CapabilityDashboardProps {
@@ -25,13 +25,11 @@ export default function CapabilityDashboard({
 }: CapabilityDashboardProps) {
   const router = useRouter();
   const { role, pillar } = useAuth();
-  const blocked = role !== "admin" && hubHref !== `/${pillar}`;
+  const blocked = !canAccessPath(role, pillar, hubHref);
 
   useEffect(() => {
     if (blocked) {
-      // Pillars that were removed fall back to the Overview instead of a dead route.
-      const home = pillar && PILLARS.some((p) => p.slug === pillar) ? `/${pillar}` : "/";
-      router.replace(home);
+      router.replace(homePathForPillar(pillar));
     }
   }, [blocked, pillar, router]);
 

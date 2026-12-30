@@ -31,7 +31,7 @@ export default function WaterSystemsDashboard({
 
   return (
     <CapabilityDashboard
-      hubTitle="Municipal Water Systems"
+      hubTitle="Water System Operations"
       hubHref="/water-systems"
       group={group}
       item={item}

@@ -9,20 +9,22 @@ export interface CapabilityGroup {
   items: CapabilityItem[];
 }
 
+/** Groups kept so existing import URLs and stored sub_pillar values still resolve.
+ *  The operations dashboard lists only the working tools below. */
 export const WATER_SYSTEM_GROUPS: CapabilityGroup[] = [
   {
     slug: "detailed-engineering-design",
-    title: "1. Detailed Engineering Design",
+    title: "Network map",
     items: [
       {
         slug: "interactive-gis-map",
-        title: "Interactive GIS Map (Hydraulic Simulation, BOQ & Cost Estimate)",
+        title: "Interactive GIS Map",
       },
     ],
   },
   {
     slug: "operations-monitoring",
-    title: "2. Operations Monitoring",
+    title: "Operations Monitoring",
     items: [
       { slug: "production-monitoring", title: "Production Monitoring" },
       { slug: "consumption-monitoring", title: "Consumption Monitoring" },
@@ -38,7 +40,7 @@ export const WATER_SYSTEM_GROUPS: CapabilityGroup[] = [
   },
   {
     slug: "utility-financial-operations",
-    title: "3. Utility Financial Operations",
+    title: "Utility Financial Operations",
     items: [
       { slug: "revenue-analysis", title: "Revenue Analysis" },
       { slug: "operating-expenses", title: "Operating Expenses" },
@@ -50,12 +52,14 @@ export const WATER_SYSTEM_GROUPS: CapabilityGroup[] = [
   },
   {
     slug: "operations-report",
-    title: "4. Operations Report",
-    items: [
-      { slug: "water-operations-report", title: "Water Operations Report" },
-    ],
+    title: "Operations Report",
+    items: [{ slug: "water-operations-report", title: "Water Operations Report" }],
   },
 ];
+
+export const WATER_OPERATIONS_TOOL_GROUPS: CapabilityGroup[] = WATER_SYSTEM_GROUPS.filter(
+  (g) => g.slug === "detailed-engineering-design" || g.slug === "operations-monitoring"
+);
 
 export function findCapability(groupSlug: string, itemSlug: string) {
   const group = WATER_SYSTEM_GROUPS.find((g) => g.slug === groupSlug);

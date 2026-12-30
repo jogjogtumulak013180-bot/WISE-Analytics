@@ -28,9 +28,9 @@ export default function ConstructionProjectPage({ params }: { params: { id: stri
       <main style={styles.main}>
         <div style={styles.eyebrow}>
           <Link href="/" style={styles.crumbLink}>
-            Overview
+            Home
           </Link>{" "}
-          / Construction Supervision
+          / WISE App
         </div>
 
         {loading && <div style={styles.note}>Loading…</div>}

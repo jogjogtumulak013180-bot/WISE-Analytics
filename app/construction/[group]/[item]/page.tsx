@@ -25,7 +25,7 @@ export default function ConstructionDashboard({
   );
 
   return (
-    <CapabilityDashboard hubTitle="Construction Supervision" hubHref="/construction" group={group} item={item}>
+    <CapabilityDashboard hubTitle="WISE App" hubHref="/construction" group={group} item={item}>
       {content}
     </CapabilityDashboard>
   );

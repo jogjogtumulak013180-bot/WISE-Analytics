@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import Sidebar from "./Sidebar";
 import type { CapabilityGroup } from "../lib/waterSystems";
 import { PILLARS } from "../lib/pillars";
+import { canAccessPath, homePathForPillar } from "../lib/services";
 import { useAuth } from "./AuthGate";
 
 interface CapabilityHubProps {
@@ -19,13 +20,11 @@ interface CapabilityHubProps {
 export default function CapabilityHub({ eyebrow, title, subtitle, groups, basePath }: CapabilityHubProps) {
   const router = useRouter();
   const { role, pillar } = useAuth();
-  const blocked = role !== "admin" && basePath !== `/${pillar}`;
+  const blocked = !canAccessPath(role, pillar, basePath);
 
   useEffect(() => {
     if (blocked) {
-      // Pillars that were removed fall back to the Overview instead of a dead route.
-      const home = pillar && PILLARS.some((p) => p.slug === pillar) ? `/${pillar}` : "/";
-      router.replace(home);
+      router.replace(homePathForPillar(pillar));
     }
   }, [blocked, pillar, router]);
 
