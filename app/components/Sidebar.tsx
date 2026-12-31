@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import { CORE_SERVICES, canAccessPath } from "../lib/services";
+import { supabase } from "../lib/supabase";
 import { useAuth } from "./AuthGate";
 
 interface SidebarProps {
@@ -16,6 +18,19 @@ export default function Sidebar({ variant }: SidebarProps) {
   const pathname = usePathname();
   const { role, pillar, email, signOut } = useAuth();
   const visibleLinks = CORE_SERVICES.filter((service) => canAccessPath(role, pillar, service.href));
+  const [newInquiryCount, setNewInquiryCount] = useState(0);
+
+  useEffect(() => {
+    if (role !== "admin") {
+      setNewInquiryCount(0);
+      return;
+    }
+    supabase
+      .from("inquiries")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "new")
+      .then(({ count }) => setNewInquiryCount(count ?? 0));
+  }, [role]);
 
   return (
     <header style={styles.navbar}>
@@ -36,6 +51,15 @@ export default function Sidebar({ variant }: SidebarProps) {
               <span>Home</span>
             </div>
           </Link>
+
+          {role === "admin" && (
+            <Link href="/admin/inquiries" style={{ textDecoration: "none" }}>
+              <div style={pillStyle(pathname?.startsWith("/admin/inquiries") ?? false, "#38bdf8")}>
+                <span>Inquiries</span>
+                <span style={styles.pillCount}>{newInquiryCount}</span>
+              </div>
+            </Link>
+          )}
 
           {visibleLinks.map((service) => {
             const active =
@@ -140,6 +164,14 @@ const styles: Record<string, React.CSSProperties> = {
     borderRadius: "50%",
     background: "var(--teal-400)",
     flexShrink: 0,
+  },
+  pillCount: {
+    fontSize: 10,
+    fontWeight: 700,
+    color: "inherit",
+    background: "rgba(255,255,255,0.08)",
+    borderRadius: 10,
+    padding: "1px 7px",
   },
   pillRow: {
     display: "flex",

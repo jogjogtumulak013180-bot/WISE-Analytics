@@ -18,6 +18,7 @@ import {
 } from "./lib/supabase";
 import Sidebar from "./components/Sidebar";
 import { CORE_SERVICES } from "./lib/services";
+import { useAuth } from "./components/AuthGate";
 import Link from "next/link";
 
 type CategoryMeta = { short: string; icon: string; accent: string };
@@ -93,10 +94,26 @@ export default function Home() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState({ ...emptyForm });
   const [saving, setSaving] = useState(false);
+  const { role } = useAuth();
+  const [newInquiryCount, setNewInquiryCount] = useState<number | null>(null);
 
   useEffect(() => {
     fetchProjects();
   }, []);
+
+  useEffect(() => {
+    if (role !== "admin") {
+      setNewInquiryCount(null);
+      return;
+    }
+    supabase
+      .from("inquiries")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "new")
+      .then(({ count, error }) => {
+        setNewInquiryCount(error ? null : count ?? 0);
+      });
+  }, [role]);
 
   async function fetchProjects() {
     setLoading(true);
@@ -224,6 +241,16 @@ export default function Home() {
             + New Project
           </button>
         </header>
+
+        {role === "admin" && (
+          <Link href="/admin/inquiries" style={styles.inquiryCard}>
+            <div style={{ fontSize: 12, fontWeight: 700, color: "#38bdf8", marginBottom: 6 }}>Website inquiries</div>
+            <div style={{ fontSize: 28, fontWeight: 800 }}>{newInquiryCount ?? "—"}</div>
+            <div style={{ fontSize: 13, color: "var(--text-secondary)", marginTop: 4 }}>
+              New requests waiting for review
+            </div>
+          </Link>
+        )}
 
         <section style={styles.serviceGrid}>
           {CORE_SERVICES.map((service) => (
@@ -567,6 +594,17 @@ const styles: Record<string, React.CSSProperties> = {
   h1: { fontSize: 48, fontWeight: 800, margin: 0, letterSpacing: -1 },
   h2: { fontSize: 18, fontWeight: 700, margin: "0 0 16px" },
   headerSub: { fontSize: 14, color: "var(--text-secondary)", marginTop: 10 },
+  inquiryCard: {
+    display: "block",
+    background: "var(--navy-900)",
+    border: "1px solid #38bdf8",
+    borderRadius: 12,
+    padding: 18,
+    textDecoration: "none",
+    color: "inherit",
+    marginBottom: 18,
+    maxWidth: 280,
+  },
   serviceGrid: {
     display: "grid",
     gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
