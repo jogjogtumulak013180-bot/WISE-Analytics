@@ -4,6 +4,8 @@ const nextConfig = {
   typescript: { ignoreBuildErrors: false },
   async redirects() {
     return [
+      { source: "/construction", destination: "/", permanent: false },
+      { source: "/construction/:path*", destination: "/", permanent: false },
       { source: "/dev-planning/:group/:item", destination: "/dev-planning", permanent: false },
       {
         source: "/water-systems/utility-financial-operations/:item",

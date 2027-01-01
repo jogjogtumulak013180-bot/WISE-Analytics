@@ -33,8 +33,8 @@ export default function Sidebar({ variant }: SidebarProps) {
   }, [role]);
 
   return (
-    <header style={styles.navbar}>
-      <div style={styles.row}>
+    <header className="app-navbar" style={styles.navbar}>
+      <div className="app-navbar-row" style={styles.row}>
         <Link href="/" style={{ textDecoration: "none" }}>
           <div style={styles.brandRow}>
             <img src="/logo.png" alt="WISE Analytics — Intelligence for Better Decisions" style={styles.brandMark} />
@@ -45,7 +45,7 @@ export default function Sidebar({ variant }: SidebarProps) {
           </div>
         </Link>
 
-        <nav style={styles.pillRow}>
+        <nav className="app-navbar-pills" style={styles.pillRow}>
           <Link href="/" style={{ textDecoration: "none" }}>
             <div style={pillStyle(pathname === "/", "var(--teal-400)")}>
               <span>Home</span>

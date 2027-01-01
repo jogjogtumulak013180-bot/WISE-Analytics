@@ -3,8 +3,7 @@ import type { Pillar } from "./roles";
 export type CoreServiceId =
   | "water-supply"
   | "engineering-design"
-  | "dev-planning"
-  | "wise-app";
+  | "dev-planning";
 
 export interface CoreService {
   id: CoreServiceId;
@@ -53,17 +52,6 @@ export const CORE_SERVICES: CoreService[] = [
     pillar: "dev-planning",
     roadmap: "Site development plan and PUD tools are next for this service.",
   },
-  {
-    id: "wise-app",
-    title: "WISE App",
-    href: "/construction",
-    eyebrow: "CORE SERVICE",
-    summary: "Progress, S-curve, billing, variation orders, and related delivery tools.",
-    accent: "#f59e0b",
-    icon: "\u{1F3D7}️",
-    pillar: "construction",
-    roadmap: "Progress, S-curve, billing, and variation orders are available from this dashboard.",
-  },
 ];
 
 export function findService(id: CoreServiceId): CoreService {
@@ -72,7 +60,6 @@ export function findService(id: CoreServiceId): CoreService {
 
 /** Paths a pillar-scoped user may open, including nested workspaces. */
 export function pathsForPillar(pillar: string | null): string[] {
-  if (pillar === "construction") return ["/construction"];
   if (pillar === "water-systems") return ["/water-supply", "/water-systems"];
   if (pillar === "dev-planning") return ["/dev-planning"];
   return [];
@@ -84,7 +71,6 @@ export function canAccessPath(role: string, pillar: string | null, path: string)
 }
 
 export function homePathForPillar(pillar: string | null): string {
-  if (pillar === "construction") return "/construction";
   if (pillar === "water-systems") return "/water-supply";
   if (pillar === "dev-planning") return "/dev-planning";
   return "/";
