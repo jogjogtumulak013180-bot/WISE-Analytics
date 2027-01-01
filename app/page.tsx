@@ -19,6 +19,7 @@ import {
 import Sidebar from "./components/Sidebar";
 import { CORE_SERVICES } from "./lib/services";
 import { useAuth } from "./components/AuthGate";
+import WebsiteVisitorsCard from "./components/WebsiteVisitorsCard";
 import Link from "next/link";
 
 type CategoryMeta = { short: string; icon: string; accent: string };
@@ -241,6 +242,8 @@ export default function Home() {
             + New Project
           </button>
         </header>
+
+        {role === "admin" && <WebsiteVisitorsCard />}
 
         {role === "admin" && (
           <Link href="/admin/inquiries" style={styles.inquiryCard}>
