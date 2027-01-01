@@ -5,6 +5,7 @@ import AuthGate from "./components/AuthGate";
 export const metadata: Metadata = {
   title: "WISE Analytics — WISE App",
   description: "WISE App for WISE Analytics core services and service lines.",
+  robots: { index: false, follow: false },
 };
 
 export default function RootLayout({
