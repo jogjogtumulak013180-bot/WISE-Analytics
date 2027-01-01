@@ -185,6 +185,14 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
             {formBusy ? "Signing in…" : "Sign in"}
           </button>
           {formError && <div style={styles.error}>{formError}</div>}
+          <a
+            href="https://www.wiseanalyticsph.com/"
+            style={styles.siteLink}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Visit WISE Analytics website
+          </a>
         </form>
       </div>
     );
@@ -308,6 +316,13 @@ const styles: Record<string, React.CSSProperties> = {
     marginTop: 6,
   },
   error: { marginTop: 12, fontSize: 12, color: "#f87171", textAlign: "center" },
+  siteLink: {
+    marginTop: 14,
+    fontSize: 12,
+    color: "var(--teal-400)",
+    textAlign: "center",
+    textDecoration: "none",
+  },
   linkBtn: {
     background: "transparent",
     border: "none",
